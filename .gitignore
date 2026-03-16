@@ -1,0 +1,7 @@
+app/node_modules/
+app/dist/
+app/vite.out.log
+app/vite.err.log
+
+.DS_Store
+Thumbs.db
