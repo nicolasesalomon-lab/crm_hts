@@ -1,67 +1,99 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --background: 42 38% 97%;
+    --foreground: 218 28% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 218 28% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
+    --popover-foreground: 218 28% 14%;
+    --primary: 216 73% 24%;
+    --primary-foreground: 48 100% 96%;
+    --secondary: 40 60% 94%;
+    --secondary-foreground: 218 28% 14%;
+    --muted: 42 26% 93%;
+    --muted-foreground: 220 14% 40%;
+    --accent: 24 88% 54%;
+    --accent-foreground: 24 25% 12%;
+    --destructive: 2 74% 52%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 0.625rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 30 18% 84%;
+    --input: 30 18% 84%;
+    --ring: 216 73% 24%;
+    --radius: 0.9rem;
+    --sidebar-background: 220 22% 13%;
+    --sidebar-foreground: 38 18% 92%;
+    --sidebar-primary: 36 32% 66%;
+    --sidebar-primary-foreground: 220 26% 12%;
+    --sidebar-accent: 220 17% 18%;
+    --sidebar-accent-foreground: 38 18% 92%;
+    --sidebar-border: 220 14% 24%;
+    --sidebar-ring: 36 32% 66%;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --background: 220 26% 8%;
+    --foreground: 42 33% 94%;
+    --card: 220 25% 10%;
+    --card-foreground: 42 33% 94%;
+    --popover: 220 25% 10%;
+    --popover-foreground: 42 33% 94%;
+    --primary: 39 92% 64%;
+    --primary-foreground: 222 41% 10%;
+    --secondary: 220 19% 16%;
+    --secondary-foreground: 42 33% 94%;
+    --muted: 220 19% 14%;
+    --muted-foreground: 216 16% 69%;
+    --accent: 12 87% 57%;
+    --accent-foreground: 30 40% 8%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 220 15% 20%;
+    --input: 220 15% 20%;
+    --ring: 39 92% 64%;
+    --sidebar-background: 220 24% 10%;
+    --sidebar-foreground: 38 22% 92%;
+    --sidebar-primary: 34 42% 68%;
+    --sidebar-primary-foreground: 222 29% 12%;
+    --sidebar-accent: 220 16% 14%;
+    --sidebar-accent-foreground: 38 22% 92%;
+    --sidebar-border: 220 12% 18%;
+    --sidebar-ring: 34 42% 68%;
+  }
+
+  .cyberpunk {
+    --background: 232 46% 7%;
+    --foreground: 183 100% 95%;
+    --card: 232 42% 9%;
+    --card-foreground: 183 100% 95%;
+    --popover: 232 42% 9%;
+    --popover-foreground: 183 100% 95%;
+    --primary: 186 100% 53%;
+    --primary-foreground: 236 40% 10%;
+    --secondary: 294 71% 24%;
+    --secondary-foreground: 183 100% 95%;
+    --muted: 229 29% 15%;
+    --muted-foreground: 191 47% 74%;
+    --accent: 315 100% 60%;
+    --accent-foreground: 236 40% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 184 62% 26%;
+    --input: 229 29% 15%;
+    --ring: 186 100% 53%;
+    --sidebar-background: 232 38% 9%;
+    --sidebar-foreground: 184 68% 93%;
+    --sidebar-primary: 188 78% 62%;
+    --sidebar-primary-foreground: 235 35% 12%;
+    --sidebar-accent: 230 24% 14%;
+    --sidebar-accent-foreground: 184 68% 93%;
+    --sidebar-border: 228 22% 20%;
+    --sidebar-ring: 188 78% 62%;
   }
 }
 
@@ -69,7 +101,202 @@
   * {
     @apply border-border;
   }
+
+  html {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+
   body {
     @apply bg-background text-foreground;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    background-image:
+      radial-gradient(circle at top left, hsl(var(--accent) / 0.05), transparent 26%),
+      radial-gradient(circle at 82% 10%, hsl(var(--primary) / 0.08), transparent 20%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)) 58%, hsl(var(--muted) / 0.58));
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: 'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.25);
+    color: hsl(var(--foreground));
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at top left, hsl(var(--accent) / 0.08), transparent 20%),
+      radial-gradient(circle at 80% 12%, hsl(var(--primary) / 0.16), transparent 24%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(220 28% 7%));
+  }
+
+  .cyberpunk body {
+    background-image:
+      radial-gradient(circle at top, hsl(186 100% 53% / 0.14), transparent 30%),
+      radial-gradient(circle at 85% 12%, hsl(315 100% 60% / 0.18), transparent 24%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(233 51% 6%));
+  }
+
+  .cyberpunk ::selection {
+    background: hsl(315 100% 60% / 0.45);
+    color: hsl(var(--foreground));
+  }
+
+  select:not([multiple]) {
+    background-color: hsl(var(--background)) !important;
+    color: hsl(var(--foreground)) !important;
+    color-scheme: light;
+  }
+
+  .dark select:not([multiple]),
+  .cyberpunk select:not([multiple]) {
+    background-color: hsl(var(--input)) !important;
+    color-scheme: dark;
+  }
+
+  select option {
+    background-color: hsl(var(--popover)) !important;
+    color: hsl(var(--popover-foreground)) !important;
+  }
+}
+
+@layer components {
+  .crm-shell {
+    position: relative;
+  }
+
+  .crm-shell::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, hsl(var(--foreground) / 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.03) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.42), rgba(0,0,0,0));
+  }
+
+  .crm-panel {
+    @apply border shadow-sm;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.88));
+    box-shadow: 0 18px 38px -28px hsl(var(--foreground) / 0.34);
+  }
+
+  .crm-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.34), transparent);
+    pointer-events: none;
+  }
+
+  .crm-panel-dark {
+    background:
+      linear-gradient(180deg, hsl(var(--card) / 0.94), hsl(var(--card) / 0.9)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.08), transparent 42%);
+  }
+
+  .crm-kicker {
+    @apply text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground;
+  }
+
+  .crm-chip {
+    @apply inline-flex items-center gap-2 border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.16em];
+    border-radius: 999px;
+    background: hsl(var(--background) / 0.8);
+  }
+
+  .crm-section-title {
+    @apply font-display text-2xl font-semibold tracking-tight;
+  }
+
+  .crm-toolbar-band {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    border: 1px solid hsl(var(--border) / 0.7);
+    background:
+      linear-gradient(135deg, hsl(var(--primary) / 0.1), transparent 52%),
+      linear-gradient(180deg, hsl(var(--background) / 0.92), hsl(var(--muted) / 0.62));
+  }
+
+  .crm-header-shell {
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, hsl(var(--background) / 0.92), hsl(var(--background) / 0.82)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.08), transparent 52%);
+  }
+
+  .crm-header-shell::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.45), transparent);
+    pointer-events: none;
+  }
+
+  .crm-toolbar-band::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(to right, hsl(var(--foreground) / 0.05) 1px, transparent 1px);
+    background-size: 20px 100%;
+    mask-image: linear-gradient(90deg, rgba(0,0,0,0.2), rgba(0,0,0,0));
+    pointer-events: none;
+  }
+
+  .crm-metric-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid hsl(var(--border) / 0.72);
+    background:
+      linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.9)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.05), transparent 58%);
+    box-shadow: 0 18px 38px -30px hsl(var(--foreground) / 0.34);
+  }
+
+  .crm-metric-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.18), hsl(var(--accent) / 0.48));
+  }
+
+  .crm-kanban-column {
+    position: relative;
+    background:
+      linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.9)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.05), transparent 58%);
+    box-shadow: 0 18px 40px -32px hsl(var(--foreground) / 0.42);
+  }
+
+  .crm-kanban-column::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.55), hsl(var(--accent) / 0.38));
+    opacity: 0.7;
+  }
+
+  .crm-kanban-card {
+    background:
+      linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.92)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.04), transparent 58%);
+    box-shadow: 0 18px 34px -28px hsl(var(--foreground) / 0.38);
   }
 }

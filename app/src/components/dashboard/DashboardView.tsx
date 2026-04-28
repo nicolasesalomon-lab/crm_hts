@@ -1,123 +1,40 @@
-import { MetricCard } from './MetricCard';
-import { PipelineChart } from './PipelineChart';
-import { SegmentChart } from './SegmentChart';
-import { NextActionsTable } from './NextActionsTable';
-import { SOPRules } from './SOPRules';
-import { metricasData } from '@/data/crmData';
-import { 
-  Users, 
-  UserCheck, 
-  Target, 
-  TrendingUp, 
-  DollarSign, 
-  Scale, 
-  AlertTriangle,
-  Award,
-  BarChart3,
-  Star,
-  Building2
-} from 'lucide-react';
+import { Suspense, lazy } from 'react';
+import { Link } from 'react-router-dom';
+import { RemoteStateAlert } from '@/components/RemoteStateAlert';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCrm } from '@/lib/crm-store';
+import { ArrowRight } from 'lucide-react';
+
+const PipelineChart = lazy(() => import('./PipelineChart').then((module) => ({ default: module.PipelineChart })));
+const SegmentChart = lazy(() => import('./SegmentChart').then((module) => ({ default: module.SegmentChart })));
+const NextActionsTable = lazy(() => import('./NextActionsTable').then((module) => ({ default: module.NextActionsTable })));
+const SOPRules = lazy(() => import('./SOPRules').then((module) => ({ default: module.SOPRules })));
+const OperationalFocus = lazy(() => import('./OperationalFocus').then((module) => ({ default: module.OperationalFocus })));
+
+function DashboardPanelSkeleton({ compact = false, className }: { compact?: boolean; className?: string; }) {
+  return <Card className={className}><CardHeader className="space-y-2"><Skeleton className="h-5 w-40" /><Skeleton className="h-4 w-28" /></CardHeader><CardContent className="space-y-3"><Skeleton className={compact ? 'h-24 w-full' : 'h-52 w-full'} /><div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div></CardContent></Card>;
+}
+function InlineStat({ label, value, helper, tone = 'default' }: { label: string; value: string | number; helper: string; tone?: 'default' | 'warning' | 'positive'; }) {
+  const toneClass = tone === 'warning' ? 'border-rose-200/80 bg-rose-50/60 dark:border-rose-900/40 dark:bg-rose-950/20' : tone === 'positive' ? 'border-emerald-200/80 bg-emerald-50/60 dark:border-emerald-900/40 dark:bg-emerald-950/20' : 'border-border/80 bg-background';
+  return <div className={`rounded-xl border p-3 ${toneClass}`}><p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{label}</p><div className="mt-1.5 text-xl font-semibold tracking-tight">{value}</div><p className="mt-1 text-sm text-muted-foreground">{helper}</p></div>;
+}
 
 export function DashboardView() {
-  const formatCurrency = (value: number) => {
-    return `$${(value / 1000).toFixed(0)}k`;
-  };
+  const { metrics, pipeline, isLoading, isMutating, error, reload } = useCrm();
+  const topOpportunity = [...pipeline].sort((left, right) => right.montoPonderado - left.montoPonderado)[0];
+  const contactsWithOpportunityLink = `/contactos?cobertura=${encodeURIComponent('Con oportunidad')}`;
+  const contactsWithoutOpportunityLink = `/contactos?cobertura=${encodeURIComponent('Sin oportunidad')}`;
+  const weightedCoverage = Math.round((metrics.montoPonderado / Math.max(metrics.valorPipeline, 1)) * 100);
+  const openPipelineRatio = Math.round((metrics.oportunidadesAbiertas / Math.max(metrics.oportunidadesPipeline, 1)) * 100);
+  const formatCurrency = (value: number) => `$${(value / 1000).toFixed(0)}k`;
 
-  return (
-    <div className="space-y-6">
-      {/* Métricas principales */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Leads Totales"
-          value={metricasData.leadsTotales}
-          subtitle="Total registrados"
-          icon={<Users className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Leads Activos"
-          value={metricasData.leadsActivos}
-          subtitle="En proceso"
-          trend="up"
-          trendValue={`${Math.round((metricasData.leadsActivos / metricasData.leadsTotales) * 100)}%`}
-          icon={<UserCheck className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Oportunidades Pipeline"
-          value={metricasData.oportunidadesPipeline}
-          subtitle="En negociación"
-          icon={<Target className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Tasa de Cierre"
-          value={`${metricasData.tasaCierre}%`}
-          subtitle="Ganados / Cerrados"
-          trend={metricasData.tasaCierre >= 50 ? 'up' : 'down'}
-          icon={<TrendingUp className="h-4 w-4" />}
-        />
-      </div>
-
-      {/* Métricas financieras */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Valor Pipeline"
-          value={formatCurrency(metricasData.valorPipeline)}
-          subtitle="Potencial total"
-          icon={<DollarSign className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Monto Ponderado"
-          value={formatCurrency(metricasData.montoPonderado)}
-          subtitle="Valor esperado"
-          icon={<Scale className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Acciones Vencidas"
-          value={metricasData.vencidas}
-          subtitle="Requieren atención"
-          trend={metricasData.vencidas > 0 ? 'down' : 'up'}
-          icon={<AlertTriangle className="h-4 w-4" />}
-          className={metricasData.vencidas > 0 ? 'border-red-200' : ''}
-        />
-        <MetricCard
-          title="Score Promedio"
-          value={metricasData.scorePromedio}
-          subtitle={`Máx: ${metricasData.scoreMaximo}`}
-          icon={<Star className="h-4 w-4" />}
-        />
-      </div>
-
-      {/* Métricas adicionales */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <MetricCard
-          title="Top Segmento"
-          value={metricasData.topSegmento}
-          subtitle="Mayor concentración"
-          icon={<BarChart3 className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Top Oportunidad"
-          value={metricasData.topOportunidad}
-          subtitle="Mayor monto ponderado"
-          icon={<Award className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Responsable"
-          value="Nicolás"
-          subtitle="Gestor del CRM"
-          icon={<Building2 className="h-4 w-4" />}
-        />
-      </div>
-
-      {/* Gráficos y tablas */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <PipelineChart />
-        <SegmentChart />
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <NextActionsTable />
-        <SOPRules />
-      </div>
-    </div>
-  );
+  return <div className="space-y-4"><RemoteStateAlert isLoading={isLoading} isMutating={isMutating} error={error} onRetry={reload} />
+    <section className={`grid gap-3 ${topOpportunity ? 'lg:grid-cols-[1.6fr_0.85fr]' : ''}`}><Card className="border-border/80 shadow-none"><CardContent className="p-4 md:p-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div className="max-w-3xl"><h3 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Resumen comercial</h3><p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">Pipeline, seguimiento y alertas clave.</p></div><div className="flex flex-wrap gap-2 lg:max-w-[240px] lg:justify-end"><Button asChild className="h-10 rounded-xl px-4"><Link to="/pipeline">Ver pipeline<ArrowRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild variant="outline" className="h-10 rounded-xl px-4"><Link to="/contactos">Abrir contactos</Link></Button></div></div><div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4"><Link to="/contactos" className="rounded-xl border border-border/80 px-3.5 py-3 transition-colors hover:border-primary/30 hover:bg-muted/30"><p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Contactos</p><p className="mt-1 text-xl font-semibold">{metrics.leadsTotales}</p><p className="text-sm text-muted-foreground">{metrics.leadsConOportunidad} con oportunidad</p></Link><Link to="/pipeline" className="rounded-xl border border-border/80 px-3.5 py-3 transition-colors hover:border-primary/30 hover:bg-muted/30"><p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Abiertas</p><p className="mt-1 text-xl font-semibold">{metrics.oportunidadesAbiertas}</p><p className="text-sm text-muted-foreground">{metrics.oportunidadesGanadas} ganadas</p></Link><Link to="/pipeline" className="rounded-xl border border-border/80 px-3.5 py-3 transition-colors hover:border-primary/30 hover:bg-muted/30"><p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Pipeline</p><p className="mt-1 text-xl font-semibold">{formatCurrency(metrics.valorPipeline)}</p><p className="text-sm text-muted-foreground">ponderado {formatCurrency(metrics.montoPonderado)}</p></Link><Link to="/pipeline?timing=Vencidas" className="rounded-xl border border-border/80 px-3.5 py-3 transition-colors hover:border-primary/30 hover:bg-muted/30"><p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Vencidas</p><p className="mt-1 text-xl font-semibold">{metrics.vencidas}</p><p className="text-sm text-muted-foreground">{metrics.vencidas > 0 ? 'requieren atención' : 'sin deuda'}</p></Link></div></CardContent></Card>{topOpportunity ? <Card className="border-border/80 shadow-none"><CardContent className="p-4 md:p-5"><p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">Oportunidad destacada</p><h4 className="mt-2.5 text-lg font-semibold tracking-tight text-foreground">{metrics.topOportunidad}</h4><div className="mt-3 space-y-2 text-sm text-muted-foreground"><div className="flex items-center justify-between gap-3"><span>Valor ponderado</span><span className="font-medium text-foreground">{formatCurrency(topOpportunity.montoPonderado)}</span></div><div className="flex items-center justify-between gap-3"><span>Estado</span><span className="font-medium text-foreground">{topOpportunity.estado}</span></div><div className="flex items-center justify-between gap-3"><span>Responsable</span><span className="font-medium text-foreground">{topOpportunity.responsable}</span></div></div><Button asChild variant="outline" className="mt-4 w-full rounded-xl"><Link to={`/oportunidades/${topOpportunity.id}`}>Abrir oportunidad</Link></Button></CardContent></Card> : null}</section>
+    <section className="grid gap-3 lg:grid-cols-[1.35fr_1fr]"><Card className="border-border/80 shadow-none"><CardHeader className="pb-2"><CardTitle className="text-base font-semibold tracking-tight">Indicadores rápidos</CardTitle></CardHeader><CardContent><div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4"><InlineStat label="Cierre" value={`${metrics.tasaCierre}%`} helper="ganados sobre cerrados" tone={metrics.tasaCierre >= 50 ? 'positive' : 'default'} /><InlineStat label="Cobertura" value={`${weightedCoverage}%`} helper="monto ponderado / pipeline" /><InlineStat label="Pipeline abierto" value={`${openPipelineRatio}%`} helper="oportunidades abiertas" /><InlineStat label="Score promedio" value={metrics.scorePromedio} helper={`máximo ${metrics.scoreMaximo}`} /></div></CardContent></Card><Card className="border-border/80 shadow-none"><CardHeader className="pb-2"><CardTitle className="text-base font-semibold tracking-tight">Accesos directos</CardTitle></CardHeader><CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1"><Link to={contactsWithOpportunityLink} className="flex items-center justify-between rounded-xl border border-border/80 px-3.5 py-2.5 text-sm transition-colors hover:border-primary/30 hover:bg-muted/30"><span>Contactos con oportunidad</span><span className="font-medium text-foreground">{metrics.leadsConOportunidad}</span></Link><Link to={contactsWithoutOpportunityLink} className="flex items-center justify-between rounded-xl border border-border/80 px-3.5 py-2.5 text-sm transition-colors hover:border-primary/30 hover:bg-muted/30"><span>Contactos sin oportunidad</span><span className="font-medium text-foreground">{metrics.leadsSinOportunidad}</span></Link><Link to={`/contactos?q=${encodeURIComponent(metrics.topSegmento)}`} className="flex items-center justify-between rounded-xl border border-border/80 px-3.5 py-2.5 text-sm transition-colors hover:border-primary/30 hover:bg-muted/30"><span>Top segmento</span><span className="font-medium text-foreground">{metrics.topSegmento}</span></Link><Link to="/pipeline" className="flex items-center justify-between rounded-xl border border-border/80 px-3.5 py-2.5 text-sm transition-colors hover:border-primary/30 hover:bg-muted/30"><span>Monto ponderado</span><span className="font-medium text-foreground">{formatCurrency(metrics.montoPonderado)}</span></Link></CardContent></Card></section>
+    <div className="grid gap-3 lg:grid-cols-3 md:gap-4"><Suspense fallback={<DashboardPanelSkeleton className="lg:col-span-2" />}><PipelineChart /></Suspense><Suspense fallback={<DashboardPanelSkeleton compact />}><SegmentChart /></Suspense></div>
+    <Suspense fallback={<DashboardPanelSkeleton compact />}><OperationalFocus /></Suspense>
+    <div className="grid gap-3 md:grid-cols-2 md:gap-4"><div className="min-w-0"><Suspense fallback={<DashboardPanelSkeleton compact />}><NextActionsTable /></Suspense></div><div className="min-w-0"><Suspense fallback={<DashboardPanelSkeleton compact />}><SOPRules /></Suspense></div></div>
+  </div>;
 }

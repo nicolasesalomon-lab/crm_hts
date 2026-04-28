@@ -2,6 +2,12 @@ app/node_modules/
 app/dist/
 app/vite.out.log
 app/vite.err.log
+app/.env
+api/node_modules/
+api/dist/
+api/.env
+Caddyfile.local
+Base_de_datos.csv
 
 .DS_Store
 Thumbs.db

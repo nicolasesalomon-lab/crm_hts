@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: crm-hts-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crm_hts
+      POSTGRES_USER: crm_hts
+      POSTGRES_PASSWORD: crm_hts
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - crm_hts_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm_hts -d crm_hts"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  crm_hts_postgres_data:

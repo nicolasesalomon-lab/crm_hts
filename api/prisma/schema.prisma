@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+  READ_ONLY
+}
+
+enum OpportunityStage {
+  NUEVO
+  CONTACTADO
+  CALIFICADO
+  REUNION_AGENDADA
+  PROPUESTA_ENVIADA
+  NEGOCIACION
+  ON_HOLD
+  GANADO
+  PERDIDO
+}
+
+enum Priority {
+  ALTA
+  MEDIA
+  BAJA
+}
+
+enum ActivityType {
+  LLAMADA
+  EMAIL
+  REUNION
+  WHATSAPP
+  DEMO
+  PROPUESTA
+  OTRO
+}
+
+enum ContactStage {
+  PROSPECTO
+  CONTACTADO
+  NEGOCIACION
+  CERRADO
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  fullName     String
+  role         Role       @default(USER)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  createdLogs  AuditLog[] @relation("AuditActor")
+  resetTokens  PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Company {
+  id            String        @id @default(cuid())
+  name          String        @unique
+  segment       String?
+  city          String?
+  solutionLine  String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  contacts      Contact[]
+  opportunities Opportunity[]
+  activities    Activity[]
+}
+
+model Contact {
+  id                 String        @id @default(cuid())
+  companyId          String
+  company            Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fullName           String
+  stage              ContactStage  @default(PROSPECTO)
+  position           Int           @default(0)
+  title              String?
+  channel            String?
+  email              String?
+  phone              String?
+  city               String?
+  leadStage          OpportunityStage?
+  priority           Priority      @default(MEDIA)
+  nextAction         String?
+  nextActionDate     DateTime?
+  lastActivityDate   DateTime?
+  ownerName          String?
+  potentialValue     Decimal?      @db.Decimal(12, 2)
+  probability        Int?
+  weightedAmount     Decimal?      @db.Decimal(12, 2)
+  notes              String?
+  score              Int?          @default(0)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  opportunities      Opportunity[]
+  activities         Activity[]
+
+  @@index([companyId])
+  @@index([stage, position])
+}
+
+model Opportunity {
+  id               String           @id @default(cuid())
+  companyId        String
+  company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId        String?
+  contact          Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  title            String
+  stage            OpportunityStage
+  priority         Priority         @default(MEDIA)
+  probability      Int              @default(0)
+  potentialValue   Decimal          @db.Decimal(12, 2)
+  weightedAmount   Decimal          @db.Decimal(12, 2)
+  nextAction       String?
+  nextActionDate   DateTime?
+  lastActivityDate DateTime?
+  notes            String?
+  score            Int              @default(0)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  activities       Activity[]
+
+  @@index([companyId])
+  @@index([contactId])
+}
+
+model Activity {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId     String?
+  contact       Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  opportunityId String?
+  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  type          ActivityType
+  subject       String
+  notes         String?
+  happenedAt    DateTime
+  nextAction    String?
+  nextActionDate DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([companyId])
+  @@index([contactId])
+  @@index([opportunityId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  actor       User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  entityType  String
+  entityId    String
+  action      String
+  payload     Json?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorUserId])
+}

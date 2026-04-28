@@ -1,55 +1,84 @@
-import { useState } from 'react';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ActivityFormDialog } from '@/components/activities/ActivityFormDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { 
-  MoreHorizontal, 
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { RemoteStateAlert } from '@/components/RemoteStateAlert';
+import { ViewToolbar } from '@/components/ViewToolbar';
+import { OpportunityFormDialog } from '@/components/pipeline/OpportunityFormDialog';
+import { prioridadColors } from '@/data/crmData';
+import { useAuth } from '@/lib/auth';
+import { useCrm } from '@/lib/crm-store';
+import { readEnumParam, readStringParam, updateSearchParams } from '@/lib/search-params';
+import type { EstadoLead, Oportunidad, PipelineItem, Prioridad } from '@/types/crm';
+import {
   Calendar,
-  TrendingUp,
   DollarSign,
+  Filter,
+  History,
+  MoreHorizontal,
+  Pencil,
+  Plus,
   Target,
-  Filter
+  Trash2,
+  TrendingUp,
 } from 'lucide-react';
-import { pipelineData, prioridadColors } from '@/data/crmData';
-import type { PipelineItem, EstadoLead, Prioridad } from '@/types/crm';
 
 const estadosOrden: EstadoLead[] = [
-  'Nuevo',
-  'Contactado',
-  'Calificado',
+  'Sin contactar',
+  'Contacto inicial',
+  'Oportunidad detectada',
   'Reunión agendada',
   'Propuesta enviada',
   'Negociación',
-  'On hold',
+  'Perdido',
 ];
+const timingOptions = ['Todos', 'Vencidas', 'Hoy', 'Proximas'] as const;
+const activityOptions = ['Todas', 'Sin actividad', 'Sin actividad reciente', 'Actividad reciente'] as const;
 
-const estadoColors: Record<string, string> = {
-  'Nuevo': 'bg-blue-500',
-  'Contactado': 'bg-purple-500',
-  'Calificado': 'bg-indigo-500',
-  'Reunión agendada': 'bg-yellow-500',
-  'Propuesta enviada': 'bg-orange-500',
-  'Negociación': 'bg-pink-500',
-  'On hold': 'bg-gray-500',
+const estadoColors: Record<EstadoLead, string> = {
+  'Sin contactar': 'bg-slate-700',
+  'Contacto inicial': 'bg-sky-700',
+  'Reunión agendada': 'bg-amber-700',
+  'Reunión realizada': 'bg-teal-700',
+  'Oportunidad detectada': 'bg-indigo-700',
+  'Propuesta enviada': 'bg-orange-700',
+  Negociación: 'bg-pink-700',
+  Ganado: 'bg-emerald-700',
+  Perdido: 'bg-zinc-700',
 };
 
 interface PipelineCardProps {
   item: PipelineItem;
+  canMutate: boolean;
+  onEdit: (opportunityId: string) => void;
+  onDelete: (opportunityId: string) => void;
+  onAddActivity: (opportunityId: string) => void;
 }
 
-function PipelineCard({ item }: PipelineCardProps) {
+function PipelineCard({ item, canMutate, onEdit, onDelete, onAddActivity }: PipelineCardProps) {
+  const getDaysSinceLastActivity = (date: string | null) => {
+    if (!date) {
+      return null;
+    }
+
+    return Math.max(
+      0,
+      Math.ceil((new Date().getTime() - new Date(`${date}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24))
+    );
+  };
   const getDiasColor = (dias: number) => {
-    if (dias < 0) return 'text-red-600 bg-red-50';
-    if (dias === 0) return 'text-orange-600 bg-orange-50';
-    if (dias <= 2) return 'text-yellow-600 bg-yellow-50';
-    return 'text-green-600 bg-green-50';
+    if (dias < 0) return 'bg-destructive/12 text-destructive';
+    if (dias === 0) return 'bg-orange-500/12 text-orange-700 dark:text-orange-300';
+    if (dias <= 2) return 'bg-yellow-500/12 text-yellow-700 dark:text-yellow-300';
+    return 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300';
   };
 
   const formatDias = (dias: number) => {
@@ -57,73 +86,155 @@ function PipelineCard({ item }: PipelineCardProps) {
     if (dias === 0) return 'Hoy';
     return `${dias} días`;
   };
+  const daysSinceLastActivity = getDaysSinceLastActivity(item.ultimaActividad);
+  const lastActivityTone =
+    daysSinceLastActivity === null
+      ? 'bg-muted text-muted-foreground'
+      : daysSinceLastActivity > 7
+        ? 'bg-destructive/12 text-destructive'
+        : daysSinceLastActivity > 3
+          ? 'bg-yellow-500/12 text-yellow-700 dark:text-yellow-300'
+          : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300';
 
   return (
-    <div className="bg-white rounded-lg border p-3 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between mb-2">
-        <h4 className="font-medium text-sm line-clamp-2">{item.empresa}</h4>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-6 w-6 -mr-1 -mt-1">
-              <MoreHorizontal className="h-3.5 w-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem>Ver detalle</DropdownMenuItem>
-            <DropdownMenuItem>Editar</DropdownMenuItem>
-            <DropdownMenuItem>Mover estado</DropdownMenuItem>
-            <DropdownMenuItem>Agregar actividad</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+    <div className="rounded-lg border bg-card p-2.5 shadow-sm transition-shadow hover:shadow-md">
+      <div className="mb-1.5 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Link
+            to={`/oportunidades/${item.id}`}
+            className="line-clamp-2 text-[13px] font-medium leading-tight text-primary hover:underline"
+          >
+            {item.titulo}
+          </Link>
+          <p className="truncate text-xs text-muted-foreground">
+            <Link to={`/empresas/${encodeURIComponent(item.empresa)}`} className="hover:underline">
+              {item.empresa}
+            </Link>
+            {' · '}
+            {item.contactId ? (
+              <Link to={`/contactos/${item.contactId}`} className="hover:underline">
+                {item.contacto}
+              </Link>
+            ) : (
+              <span>{item.contacto}</span>
+            )}
+          </p>
+        </div>
+        {canMutate ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="-mr-1 -mt-1 h-6 w-6"
+                aria-label={`Abrir acciones para ${item.titulo}`}
+                title={`Abrir acciones para ${item.titulo}`}
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link to={`/oportunidades/${item.id}`}>Ver oportunidad</Link>
+              </DropdownMenuItem>
+              {item.contactId ? (
+                <DropdownMenuItem asChild>
+                  <Link to={`/contactos/${item.contactId}`}>Ver contacto</Link>
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem onClick={() => onEdit(item.id)}>
+                <Pencil className="h-4 w-4" />
+                Editar oportunidad
+              </DropdownMenuItem>
+              <DropdownMenuItem className="text-red-600" onClick={() => onDelete(item.id)}>
+                <Trash2 className="h-4 w-4" />
+                Eliminar oportunidad
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onAddActivity(item.id)}>
+                <History className="h-4 w-4" />
+                Registrar actividad
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
       </div>
-      
-      <div className="text-xs text-muted-foreground mb-2">
-        {item.contacto}
-      </div>
-      
-      <div className="flex items-center gap-2 mb-2">
-        <Badge variant="outline" className={`text-xs ${prioridadColors[item.prioridad]}`}>
+
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <Badge variant="outline" className={`px-1.5 py-0 text-[11px] ${prioridadColors[item.prioridad]}`}>
           {item.prioridad}
         </Badge>
-        <div className="flex items-center gap-1 text-xs">
+        <div className="flex items-center gap-1 text-[11px]">
           <TrendingUp className="h-3 w-3 text-primary" />
           <span>{item.score}</span>
         </div>
       </div>
-      
-      <div className="space-y-1.5 mb-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1">
+
+      <div className="mb-2.5 space-y-1">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="flex items-center gap-1 text-muted-foreground">
             <DollarSign className="h-3 w-3" />
             Valor:
           </span>
           <span className="font-medium">${(item.valorPotencial / 1000).toFixed(0)}k</span>
         </div>
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="flex items-center gap-1 text-muted-foreground">
             <Target className="h-3 w-3" />
             Prob:
           </span>
           <span className="font-medium">{item.probabilidad}%</span>
         </div>
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="flex items-center gap-1 text-muted-foreground">
             <DollarSign className="h-3 w-3" />
             Pond:
           </span>
-          <span className="font-medium text-green-600">${(item.montoPonderado / 1000).toFixed(0)}k</span>
+          <span className="font-medium text-emerald-600 dark:text-emerald-400">
+            ${(item.montoPonderado / 1000).toFixed(0)}k
+          </span>
         </div>
       </div>
-      
-      {item.fechaProximaAccion && (
-        <div className={`flex items-center justify-between text-xs rounded px-2 py-1 ${getDiasColor(item.diasParaProximaAccion)}`}>
+
+      <div className="mb-2 rounded-md bg-muted px-2 py-1.5 text-[11px] leading-snug text-foreground">
+        <span className="font-medium">Próxima acción:</span>{' '}
+        <span className="block line-clamp-2">{item.proximaAccion?.trim() ? item.proximaAccion : 'Sin próxima acción definida'}</span>
+      </div>
+
+      <div className={`mb-2 rounded px-2 py-1 text-[11px] ${lastActivityTone}`}>
+        <span className="font-medium">Última actividad:</span>{' '}
+        {daysSinceLastActivity === null
+          ? 'Sin actividad'
+          : daysSinceLastActivity === 0
+            ? 'Hoy'
+            : `Hace ${daysSinceLastActivity} días`}
+      </div>
+
+      {item.fechaProximaAccion ? (
+        <div className={`flex items-center justify-between rounded px-2 py-1 text-[11px] ${getDiasColor(item.diasParaProximaAccion)}`}>
           <span className="flex items-center gap-1">
             <Calendar className="h-3 w-3" />
             Próx:
           </span>
           <span className="font-medium">{formatDias(item.diasParaProximaAccion)}</span>
         </div>
-      )}
+      ) : null}
+
+      <div className="mt-2.5 flex gap-1.5">
+        <Button variant="outline" size="sm" className="h-8 flex-1 px-2 text-[11px]" asChild>
+          <Link to={`/oportunidades/${item.id}`}>Ver</Link>
+        </Button>
+        {canMutate ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 flex-1 gap-1 px-2 text-[11px]"
+            onClick={() => onAddActivity(item.id)}
+          >
+            <History className="h-3.5 w-3.5" />
+            Actividad
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -131,39 +242,49 @@ function PipelineCard({ item }: PipelineCardProps) {
 interface ColumnProps {
   estado: EstadoLead;
   items: PipelineItem[];
+  canMutate: boolean;
+  onEdit: (opportunityId: string) => void;
+  onDelete: (opportunityId: string) => void;
+  onAddActivity: (opportunityId: string) => void;
 }
 
-function PipelineColumn({ estado, items }: ColumnProps) {
+function PipelineColumn({ estado, items, canMutate, onEdit, onDelete, onAddActivity }: ColumnProps) {
   const totalValor = items.reduce((sum, item) => sum + item.valorPotencial, 0);
   const totalPonderado = items.reduce((sum, item) => sum + item.montoPonderado, 0);
-  
+
   return (
-    <div className="flex-shrink-0 w-[280px]">
-      <div className="bg-gray-50 rounded-lg border">
-        <div className={`p-3 rounded-t-lg ${estadoColors[estado]} text-white`}>
+    <div className="w-[86vw] flex-shrink-0 sm:w-[280px]">
+      <div className="flex h-[min(78dvh,44rem)] min-h-[30rem] min-w-0 flex-col overflow-hidden rounded-lg border bg-muted/40 sm:h-[min(74dvh,42rem)] sm:min-h-[28rem]">
+        <div className={`rounded-t-lg p-3 text-white ${estadoColors[estado]}`}>
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-sm">{estado}</h3>
-            <Badge variant="secondary" className="bg-white/20 text-white border-0">
+            <h3 className="text-sm font-semibold">{estado}</h3>
+            <Badge variant="secondary" className="border-0 bg-white/20 text-white">
               {items.length}
             </Badge>
           </div>
           <div className="mt-2 text-xs opacity-90">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <span>Valor: ${(totalValor / 1000).toFixed(0)}k</span>
-              <span>Pond: ${(totalPonderado / 1000).toFixed(0)}k</span>
+              <span>Valor ponderado: ${(totalPonderado / 1000).toFixed(0)}k</span>
             </div>
           </div>
         </div>
-        <ScrollArea className="h-[calc(100vh-380px)]">
-          <div className="p-3 space-y-3">
-            {items.map(item => (
-              <PipelineCard key={item.id} item={item} />
+
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="space-y-3 p-3">
+            {items.map((item) => (
+              <PipelineCard
+                key={item.id}
+                item={item}
+                canMutate={canMutate}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onAddActivity={onAddActivity}
+              />
             ))}
-            {items.length === 0 && (
-              <div className="text-center text-muted-foreground text-sm py-8">
-                Sin oportunidades
-              </div>
-            )}
+            {items.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">Sin oportunidades</div>
+            ) : null}
           </div>
         </ScrollArea>
       </div>
@@ -172,62 +293,448 @@ function PipelineColumn({ estado, items }: ColumnProps) {
 }
 
 export function PipelineView() {
-  const [filterPrioridad, setFilterPrioridad] = useState<Prioridad | 'Todos'>('Todos');
-  
-  const prioridades: Prioridad[] = ['Alta', 'Media', 'Baja'];
-  
-  const filteredPipeline = filterPrioridad === 'Todos' 
-    ? pipelineData 
-    : pipelineData.filter(p => p.prioridad === filterPrioridad);
+  const { canMutate } = useAuth();
+  const {
+    contacts,
+    companies,
+    opportunities,
+    pipeline,
+    upsertOpportunity,
+    deleteOpportunity,
+    upsertActivity,
+    isLoading,
+    isMutating,
+    error,
+    reload,
+  } = useCrm();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [activityDialogOpen, setActivityDialogOpen] = useState(false);
+  const [editingOpportunity, setEditingOpportunity] = useState<Oportunidad | null>(null);
+  const [activitySeedOpportunity, setActivitySeedOpportunity] = useState<Oportunidad | null>(null);
+  const prioridades: Array<Prioridad | 'Todos'> = ['Todos', 'A', 'B', 'C'];
+  const estados: Array<EstadoLead | 'Todos'> = ['Todos', ...estadosOrden];
+  const searchTerm = readStringParam(searchParams.get('q'));
+  const filterPrioridad = readEnumParam(searchParams.get('prioridad'), prioridades, 'Todos');
+  const filterEstado = readEnumParam(searchParams.get('estado'), estados, 'Todos');
+  const filterTiming = readEnumParam(searchParams.get('timing'), timingOptions, 'Todos');
+  const filterActividad = readEnumParam(searchParams.get('actividad'), activityOptions, 'Todas');
+
+  const filteredPipeline = useMemo(() => {
+    const normalizedSearch = searchTerm.toLowerCase();
+    const getDaysSinceLastActivity = (date: string | null) => {
+      if (!date) {
+        return null;
+      }
+
+      return Math.max(
+        0,
+        Math.ceil((new Date().getTime() - new Date(`${date}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24))
+      );
+    };
+
+    return pipeline.filter((item) => {
+      const matchesSearch =
+        item.empresa.toLowerCase().includes(normalizedSearch) ||
+        item.contacto.toLowerCase().includes(normalizedSearch) ||
+        item.titulo.toLowerCase().includes(normalizedSearch) ||
+        item.proximaAccion.toLowerCase().includes(normalizedSearch);
+      const matchesPrioridad =
+        filterPrioridad === 'Todos' || item.prioridad === filterPrioridad;
+      const matchesEstado = filterEstado === 'Todos' || item.estado === filterEstado;
+      const matchesTiming =
+        filterTiming === 'Todos' ||
+        (filterTiming === 'Vencidas' && item.diasParaProximaAccion < 0) ||
+        (filterTiming === 'Hoy' && item.diasParaProximaAccion === 0) ||
+        (filterTiming === 'Proximas' &&
+          item.diasParaProximaAccion > 0 &&
+          item.diasParaProximaAccion <= 7);
+      const daysSinceLastActivity = getDaysSinceLastActivity(item.ultimaActividad);
+      const matchesActividad =
+        filterActividad === 'Todas' ||
+        (filterActividad === 'Sin actividad' && daysSinceLastActivity === null) ||
+        (filterActividad === 'Sin actividad reciente' &&
+          (daysSinceLastActivity === null || daysSinceLastActivity > 7)) ||
+        (filterActividad === 'Actividad reciente' &&
+          daysSinceLastActivity !== null &&
+          daysSinceLastActivity <= 7);
+
+      return matchesSearch && matchesPrioridad && matchesEstado && matchesTiming && matchesActividad;
+    });
+  }, [filterActividad, filterEstado, filterPrioridad, filterTiming, pipeline, searchTerm]);
+
+  const totalValor = filteredPipeline.reduce((sum, item) => sum + item.valorPotencial, 0);
+  const activeFilters =
+    Number(searchTerm.length > 0) +
+    Number(filterPrioridad !== 'Todos') +
+    Number(filterEstado !== 'Todos') +
+    Number(filterTiming !== 'Todos') +
+    Number(filterActividad !== 'Todas');
+  const quickCounts = useMemo(
+    () => {
+      const getDaysSinceLastActivity = (date: string | null) => {
+        if (!date) {
+          return null;
+        }
+
+        return Math.max(
+          0,
+          Math.ceil((new Date().getTime() - new Date(`${date}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24))
+        );
+      };
+
+      return {
+      vencidas: pipeline.filter((item) => item.diasParaProximaAccion < 0).length,
+      hoy: pipeline.filter((item) => item.diasParaProximaAccion === 0).length,
+      proximas: pipeline.filter(
+        (item) => item.diasParaProximaAccion > 0 && item.diasParaProximaAccion <= 7
+      ).length,
+      alta: pipeline.filter((item) => item.prioridad === 'A').length,
+      frias: pipeline.filter((item) => {
+        const daysSinceLastActivity = getDaysSinceLastActivity(item.ultimaActividad);
+        return daysSinceLastActivity === null || daysSinceLastActivity > 7;
+      }).length,
+    };
+    },
+    [pipeline]
+  );
+
+  const applyQuickFilters = (updates: Record<string, string>) => {
+    setSearchParams(
+      updateSearchParams(searchParams, {
+        q: searchTerm,
+        prioridad: filterPrioridad === 'Todos' ? '' : filterPrioridad,
+        estado: filterEstado === 'Todos' ? '' : filterEstado,
+        timing: filterTiming === 'Todos' ? '' : filterTiming,
+        actividad: filterActividad === 'Todas' ? '' : filterActividad,
+        ...updates,
+      }),
+      { replace: true }
+    );
+  };
+
+  const openCreateDialog = () => {
+    setEditingOpportunity(null);
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (opportunityId: string) => {
+    const opportunity = opportunities.find((item) => item.id === opportunityId) ?? null;
+    setEditingOpportunity(opportunity);
+    setDialogOpen(true);
+  };
+
+  const handleDelete = (opportunityId: string) => {
+    if (!canMutate) {
+      return;
+    }
+
+    const opportunity = opportunities.find((item) => item.id === opportunityId);
+
+    if (!opportunity) {
+      return;
+    }
+
+    if (!window.confirm(`Eliminar la oportunidad ${opportunity.titulo}?`)) {
+      return;
+    }
+
+    deleteOpportunity(opportunityId);
+  };
+
+  const openActivityDialog = (opportunityId: string) => {
+    if (!canMutate) {
+      return;
+    }
+
+    const opportunity = opportunities.find((item) => item.id === opportunityId) ?? null;
+
+    if (!opportunity) {
+      return;
+    }
+
+    setActivitySeedOpportunity(opportunity);
+    setActivityDialogOpen(true);
+  };
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <CardTitle className="text-2xl font-bold flex items-center gap-2">
-              <Target className="h-6 w-6" />
-              Pipeline de Ventas
-            </CardTitle>
-            <div className="flex gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="gap-2">
-                    <Filter className="h-4 w-4" />
-                    Prioridad: {filterPrioridad}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={() => setFilterPrioridad('Todos')}>
-                    Todas
-                  </DropdownMenuItem>
-                  {prioridades.map(prioridad => (
-                    <DropdownMenuItem key={prioridad} onClick={() => setFilterPrioridad(prioridad)}>
-                      {prioridad}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
+      <RemoteStateAlert
+        isLoading={isLoading}
+        isMutating={isMutating}
+        error={error}
+        onRetry={reload}
+      />
+      <ViewToolbar
+        icon={<Target className="h-5 w-5" />}
+        title="Pipeline de ventas"
+        description="Oportunidades por etapa."
+        searchValue={searchTerm}
+        searchPlaceholder="Buscar empresa, contacto o título..."
+        onSearchChange={(value) =>
+          setSearchParams(
+            updateSearchParams(searchParams, {
+              q: value,
+              prioridad: filterPrioridad === 'Todos' ? '' : filterPrioridad,
+              estado: filterEstado === 'Todos' ? '' : filterEstado,
+              timing: filterTiming === 'Todos' ? '' : filterTiming,
+              actividad: filterActividad === 'Todas' ? '' : filterActividad,
+            }),
+            { replace: true }
+          )
+        }
+        activeFilters={activeFilters}
+        onClearFilters={() => setSearchParams(new URLSearchParams(), { replace: true })}
+        summary={`${filteredPipeline.length} oportunidades · $${totalValor.toLocaleString()} potenciales · ${quickCounts.frias} sin actividad reciente`}
+        actions={
+          canMutate ? (
+          <Button className="gap-2" onClick={openCreateDialog}>
+            <Plus className="h-4 w-4" />
+            Nueva oportunidad
+          </Button>
+          ) : null
+        }
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-9 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm">
+              <Filter className="h-4 w-4" />
+              Prioridad: {filterPrioridad}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem
+              onClick={() =>
+                setSearchParams(
+                    updateSearchParams(searchParams, {
+                      q: searchTerm,
+                      prioridad: '',
+                      estado: filterEstado === 'Todos' ? '' : filterEstado,
+                      timing: filterTiming === 'Todos' ? '' : filterTiming,
+                      actividad: filterActividad === 'Todas' ? '' : filterActividad,
+                    }),
+                  { replace: true }
+                )
+              }
+            >
+              Todas
+            </DropdownMenuItem>
+            {prioridades.map((prioridad) => (
+              prioridad === 'Todos' ? null : (
+              <DropdownMenuItem
+                key={prioridad}
+                onClick={() =>
+                  setSearchParams(
+                    updateSearchParams(searchParams, {
+                      q: searchTerm,
+                      prioridad,
+                      estado: filterEstado === 'Todos' ? '' : filterEstado,
+                      timing: filterTiming === 'Todos' ? '' : filterTiming,
+                      actividad: filterActividad === 'Todas' ? '' : filterActividad,
+                    }),
+                    { replace: true }
+                  )
+                }
+              >
+                {prioridad}
+              </DropdownMenuItem>
+              )
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-9 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm">
+              <Filter className="h-4 w-4" />
+              Estado: {filterEstado}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {estados.map((estado) => (
+              <DropdownMenuItem
+                key={estado}
+                onClick={() =>
+                  setSearchParams(
+                    updateSearchParams(searchParams, {
+                      q: searchTerm,
+                      prioridad: filterPrioridad === 'Todos' ? '' : filterPrioridad,
+                      estado: estado === 'Todos' ? '' : estado,
+                      timing: filterTiming === 'Todos' ? '' : filterTiming,
+                      actividad: filterActividad === 'Todas' ? '' : filterActividad,
+                    }),
+                    { replace: true }
+                  )
+                }
+              >
+                {estado}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-9 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm">
+              <Filter className="h-4 w-4" />
+              Timing: {filterTiming}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {timingOptions.map((timing) => (
+              <DropdownMenuItem
+                key={timing}
+                onClick={() =>
+                  setSearchParams(
+                    updateSearchParams(searchParams, {
+                      q: searchTerm,
+                      prioridad: filterPrioridad === 'Todos' ? '' : filterPrioridad,
+                      estado: filterEstado === 'Todos' ? '' : filterEstado,
+                      timing: timing === 'Todos' ? '' : timing,
+                      actividad: filterActividad === 'Todas' ? '' : filterActividad,
+                    }),
+                    { replace: true }
+                  )
+                }
+              >
+                {timing}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-9 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm">
+              <History className="h-4 w-4" />
+              Actividad: {filterActividad}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {activityOptions.map((actividad) => (
+              <DropdownMenuItem
+                key={actividad}
+                onClick={() =>
+                  setSearchParams(
+                    updateSearchParams(searchParams, {
+                      q: searchTerm,
+                      prioridad: filterPrioridad === 'Todos' ? '' : filterPrioridad,
+                      estado: filterEstado === 'Todos' ? '' : filterEstado,
+                      timing: filterTiming === 'Todos' ? '' : filterTiming,
+                      actividad: actividad === 'Todas' ? '' : actividad,
+                    }),
+                    { replace: true }
+                  )
+                }
+              >
+                {actividad}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </ViewToolbar>
+
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [&>*]:shrink-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+        <Button
+          variant={filterTiming === 'Vencidas' ? 'default' : 'outline'}
+          className="gap-2"
+          onClick={() =>
+            applyQuickFilters({ timing: filterTiming === 'Vencidas' ? '' : 'Vencidas' })
+          }
+        >
+          <Calendar className="h-4 w-4" />
+          Vencidas
+          <Badge variant="secondary" className="ml-1">
+            {quickCounts.vencidas}
+          </Badge>
+        </Button>
+        <Button
+          variant={filterTiming === 'Hoy' ? 'default' : 'outline'}
+          className="gap-2"
+          onClick={() => applyQuickFilters({ timing: filterTiming === 'Hoy' ? '' : 'Hoy' })}
+        >
+          <Calendar className="h-4 w-4" />
+          Hoy
+          <Badge variant="secondary" className="ml-1">
+            {quickCounts.hoy}
+          </Badge>
+        </Button>
+        <Button
+          variant={filterTiming === 'Proximas' ? 'default' : 'outline'}
+          className="gap-2"
+          onClick={() =>
+            applyQuickFilters({ timing: filterTiming === 'Proximas' ? '' : 'Proximas' })
+          }
+        >
+          <Calendar className="h-4 w-4" />
+          Próximos 7 días
+          <Badge variant="secondary" className="ml-1">
+            {quickCounts.proximas}
+          </Badge>
+        </Button>
+        <Button
+          variant={filterPrioridad === 'A' ? 'default' : 'outline'}
+          className="gap-2"
+          onClick={() =>
+            applyQuickFilters({ prioridad: filterPrioridad === 'A' ? '' : 'Alta' })
+          }
+        >
+          <TrendingUp className="h-4 w-4" />
+          Prioridad Alta
+          <Badge variant="secondary" className="ml-1">
+            {quickCounts.alta}
+          </Badge>
+        </Button>
+        <Button
+          variant={filterActividad === 'Sin actividad reciente' ? 'default' : 'outline'}
+          className="gap-2"
+          onClick={() =>
+            applyQuickFilters({
+              actividad:
+                filterActividad === 'Sin actividad reciente' ? '' : 'Sin actividad reciente',
+            })
+          }
+        >
+          <History className="h-4 w-4" />
+          Sin actividad reciente
+          <Badge variant="secondary" className="ml-1">
+            {quickCounts.frias}
+          </Badge>
+        </Button>
+      </div>
 
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="flex gap-4 pb-4">
-          {estadosOrden.map(estado => {
-            const items = filteredPipeline.filter(p => p.estado === estado);
-            return (
-              <PipelineColumn 
-                key={estado} 
-                estado={estado} 
-                items={items} 
-              />
-            );
-          })}
+          {estadosOrden.map((estado) => (
+              <PipelineColumn
+                key={estado}
+                estado={estado}
+                items={filteredPipeline.filter((item) => item.estado === estado)}
+                canMutate={canMutate}
+                onEdit={openEditDialog}
+                onDelete={handleDelete}
+                onAddActivity={openActivityDialog}
+            />
+          ))}
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
+
+      <OpportunityFormDialog
+        open={canMutate && dialogOpen}
+        opportunity={editingOpportunity}
+        contacts={contacts}
+        onOpenChange={setDialogOpen}
+        onSave={upsertOpportunity}
+      />
+      <ActivityFormDialog
+        open={canMutate && activityDialogOpen}
+        companies={companies}
+        contacts={contacts}
+        opportunities={opportunities}
+        initialCompanyName={activitySeedOpportunity?.empresa ?? null}
+        initialContactId={activitySeedOpportunity?.contactId ?? null}
+        initialOpportunityId={activitySeedOpportunity?.id ?? null}
+        onOpenChange={setActivityDialogOpen}
+        onSave={upsertActivity}
+      />
     </div>
   );
 }
