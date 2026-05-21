@@ -6,6 +6,11 @@ app/.env
 api/node_modules/
 api/dist/
 api/.env
+api/uploads/
+*.log
+exports/
+qa-report.json
+qa-report.md
 Caddyfile.local
 Base_de_datos.csv
 

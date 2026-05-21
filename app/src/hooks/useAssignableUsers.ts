@@ -6,7 +6,11 @@ export interface AssignableUser {
   id: string;
   email: string;
   fullName: string;
-  role: 'USER';
+  role: 'ADMIN' | 'USER' | 'BRANCH_MANAGER';
+  departmentId?: string | null;
+  department?: { id: string; key: string; name: string } | null;
+  branchId?: string | null;
+  branch?: { id: string; key: string; name: string } | null;
 }
 
 function normalizeUsers(users: AssignableUser[]) {
@@ -27,14 +31,22 @@ export function useAssignableUsers() {
 
     let cancelled = false;
 
-    const fallbackUsers =
-      user?.role === 'USER'
+    const fallbackUsers: AssignableUser[] =
+      user?.role === 'USER' || user?.role === 'ADMIN' || user?.role === 'BRANCH_MANAGER'
         ? [
             {
               id: user.id,
               email: user.email,
               fullName: user.fullName,
-              role: 'USER' as const,
+              role: user.role === 'ADMIN'
+                ? 'ADMIN'
+                : user.role === 'BRANCH_MANAGER'
+                  ? 'BRANCH_MANAGER'
+                  : 'USER',
+              departmentId: null,
+              department: null,
+              branchId: user.branchId ?? null,
+              branch: user.branch ?? null,
             },
           ]
         : [];
@@ -66,7 +78,10 @@ export function useAssignableUsers() {
     };
   }, [token, user]);
 
-  const defaultResponsible = useMemo(() => users[0]?.fullName ?? '', [users]);
+  const defaultResponsible = useMemo(
+    () => users.find((assignableUser) => assignableUser.id === user?.id)?.fullName ?? users[0]?.fullName ?? '',
+    [user?.id, users]
+  );
 
   return {
     users,

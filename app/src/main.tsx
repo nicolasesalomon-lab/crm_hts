@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <AuthProvider>
         <CrmProvider>
-          <BrowserRouter>
+          <BrowserRouter unstable_useTransitions={false}>
             <App />
             <Toaster richColors position="top-right" />
           </BrowserRouter>

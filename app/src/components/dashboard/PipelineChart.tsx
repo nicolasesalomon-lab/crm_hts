@@ -3,36 +3,25 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useCrm } from '@/lib/crm-store';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ETAPAS_PIPELINE } from '@/types/crm';
 import type { EstadoLead } from '@/types/crm';
 
-const estadosOrden: EstadoLead[] = [
-  'Sin contactar',
-  'Contacto inicial',
-  'Reunión agendada',
-  'Reunión realizada',
-  'Oportunidad detectada',
-  'Propuesta enviada',
-  'Negociación',
-];
+const estadosOrden: EstadoLead[] = [...ETAPAS_PIPELINE];
 
 const estadoColors: Record<string, string> = {
-  'Sin contactar': '#3b82f6',
-  'Contacto inicial': '#8b5cf6',
-  'Reunión agendada': '#eab308',
-  'Reunión realizada': '#d97706',
-  'Oportunidad detectada': '#6366f1',
-  'Propuesta enviada': '#f97316',
-  'Negociación': '#ec4899',
+  'Sin contacto': '#A9C9DD',
+  'Contacto establecido': '#489ED3',
+  'Oportunidad detectada': '#003657',
+  'Cotización enviada': '#61CE70',
+  'Negociación en curso': '#1F789F',
 };
 
 const estadoLabelsCortos: Partial<Record<EstadoLead, string>> = {
-  'Sin contactar': 'Sin cont.',
-  'Contacto inicial': 'Contacto',
-  'Reunión agendada': 'Agendada',
-  'Reunión realizada': 'Realizada',
+  'Sin contacto': 'Sin cont.',
+  'Contacto establecido': 'Contacto',
   'Oportunidad detectada': 'Oport.',
-  'Propuesta enviada': 'Propuesta',
-  'Negociación': 'Negoc.',
+  'Cotización enviada': 'Cotiz.',
+  'Negociación en curso': 'Negoc.',
 };
 
 export function PipelineChart() {

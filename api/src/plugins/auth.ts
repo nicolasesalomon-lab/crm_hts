@@ -7,6 +7,8 @@ type AuthUser = {
   sub: string
   email: string
   role: Role
+  departmentId: string | null
+  branchId?: string | null
 }
 
 declare module '@fastify/jwt' {
@@ -35,7 +37,30 @@ export const authPlugin = fp(async (fastify) => {
   fastify.decorate('authenticate', async (request, reply) => {
     try {
       const payload = await request.jwtVerify<AuthUser>()
-      request.authUser = payload
+      const user = await fastify.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          departmentId: true,
+          branchId: true,
+          isActive: true,
+        },
+      })
+
+      if (!user?.isActive) {
+        reply.code(401).send({ message: 'No autenticado' })
+        return
+      }
+
+      request.authUser = {
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        departmentId: user.departmentId,
+        branchId: user.branchId,
+      }
     } catch {
       reply.code(401).send({ message: 'No autenticado' })
     }

@@ -1,8 +1,11 @@
-import { Role } from '@prisma/client'
+import { OpportunityStage, Priority, Role } from '@prisma/client'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
+  activeOpportunityStages,
+  isActivePipelineStage,
   mutationRoles,
+  normalizeLocationText,
   normalizeOptionalText,
   normalizeRequiredText,
   writeAuditLog,
@@ -12,20 +15,59 @@ const companyQuerySchema = z.object({
   q: z.string().trim().optional(),
 })
 
+const activeLeadStageSchema = z
+  .nativeEnum(OpportunityStage)
+  .refine(isActivePipelineStage, {
+    message: `Etapa comercial no válida. Usá una de estas etapas: ${activeOpportunityStages.join(', ')}.`,
+  })
+
 const companyBodySchema = z.object({
   name: z.string().min(2),
   segment: z.string().optional().nullable(),
+  province: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
-  solutionLine: z.string().optional().nullable(),
+  leadStage: activeLeadStageSchema.optional().nullable(),
+  accountType: z.string().optional().nullable(),
+  relationshipStatus: z.string().optional().nullable(),
+  accountPotential: z.string().optional().nullable(),
+  priority: z.nativeEnum(Priority).optional().nullable(),
+  ownerName: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
 })
+
+function inferAccountType() {
+  return 'Prospecto'
+}
+
+function inferRelationshipStatus(leadStage?: OpportunityStage | null) {
+  if (
+    leadStage &&
+    ([
+      OpportunityStage.CONTACTADO,
+      OpportunityStage.CALIFICADO,
+      OpportunityStage.PROPUESTA_ENVIADA,
+      OpportunityStage.NEGOCIACION,
+    ] as OpportunityStage[]).includes(leadStage)
+  ) {
+    return 'En desarrollo'
+  }
+
+  return 'Sin gestionar'
+}
 
 function buildCompanyData(input: z.infer<typeof companyBodySchema>) {
   return {
     name: normalizeRequiredText(input.name),
     segment: normalizeOptionalText(input.segment),
-    city: normalizeOptionalText(input.city),
-    solutionLine: normalizeOptionalText(input.solutionLine),
+    province: normalizeLocationText(input.province),
+    city: normalizeLocationText(input.city),
+    leadStage: input.leadStage ?? null,
+    accountType: normalizeOptionalText(input.accountType) ?? inferAccountType(),
+    relationshipStatus:
+      normalizeOptionalText(input.relationshipStatus) ?? inferRelationshipStatus(input.leadStage),
+    accountPotential: normalizeOptionalText(input.accountPotential) ?? 'Medio',
+    priority: input.priority ?? Priority.MEDIA,
+    ownerName: normalizeOptionalText(input.ownerName) ?? 'Sin asignar',
     notes: normalizeOptionalText(input.notes),
   }
 }
@@ -34,7 +76,7 @@ export const companyRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/companies',
     {
-      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.READ_ONLY]),
+      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.BRANCH_MANAGER, Role.READ_ONLY]),
     },
     async (request, reply) => {
       const parsed = companyQuerySchema.safeParse(request.query)
@@ -54,7 +96,12 @@ export const companyRoutes: FastifyPluginAsync = async (fastify) => {
               OR: [
                 { name: { contains: q, mode: 'insensitive' } },
                 { segment: { contains: q, mode: 'insensitive' } },
+                { province: { contains: q, mode: 'insensitive' } },
                 { city: { contains: q, mode: 'insensitive' } },
+                { accountType: { contains: q, mode: 'insensitive' } },
+                { relationshipStatus: { contains: q, mode: 'insensitive' } },
+                { accountPotential: { contains: q, mode: 'insensitive' } },
+                { ownerName: { contains: q, mode: 'insensitive' } },
                 { solutionLine: { contains: q, mode: 'insensitive' } },
               ],
             }
@@ -78,7 +125,7 @@ export const companyRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/companies/:id',
     {
-      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.READ_ONLY]),
+      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.BRANCH_MANAGER, Role.READ_ONLY]),
     },
     async (request, reply) => {
       const params = z.object({ id: z.string().min(1) }).safeParse(request.params)
@@ -191,9 +238,23 @@ export const companyRoutes: FastifyPluginAsync = async (fastify) => {
         ...(parsed.data.segment !== undefined
           ? { segment: normalizeOptionalText(parsed.data.segment) }
           : {}),
-        ...(parsed.data.city !== undefined ? { city: normalizeOptionalText(parsed.data.city) } : {}),
-        ...(parsed.data.solutionLine !== undefined
-          ? { solutionLine: normalizeOptionalText(parsed.data.solutionLine) }
+        ...(parsed.data.province !== undefined
+          ? { province: normalizeLocationText(parsed.data.province) }
+          : {}),
+        ...(parsed.data.city !== undefined ? { city: normalizeLocationText(parsed.data.city) } : {}),
+        ...(parsed.data.leadStage !== undefined ? { leadStage: parsed.data.leadStage } : {}),
+        ...(parsed.data.accountType !== undefined
+          ? { accountType: normalizeOptionalText(parsed.data.accountType) }
+          : {}),
+        ...(parsed.data.relationshipStatus !== undefined
+          ? { relationshipStatus: normalizeOptionalText(parsed.data.relationshipStatus) }
+          : {}),
+        ...(parsed.data.accountPotential !== undefined
+          ? { accountPotential: normalizeOptionalText(parsed.data.accountPotential) }
+          : {}),
+        ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
+        ...(parsed.data.ownerName !== undefined
+          ? { ownerName: normalizeOptionalText(parsed.data.ownerName) }
           : {}),
         ...(parsed.data.notes !== undefined ? { notes: normalizeOptionalText(parsed.data.notes) } : {}),
       }
@@ -229,7 +290,7 @@ export const companyRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.delete(
     '/companies/:id',
     {
-      preHandler: fastify.authorize(mutationRoles),
+      preHandler: fastify.authorize([Role.ADMIN]),
     },
     async (request, reply) => {
       const params = z.object({ id: z.string().min(1) }).safeParse(request.params)

@@ -101,7 +101,7 @@ Ubicación: `app/src/components/activities/ActivitiesView.tsx`
 Responsabilidades:
 
 - búsqueda por texto
-- filtro por tipo de actividad
+- filtro por tipo de interacción
 - filtro por vínculo con oportunidad
 - tabla o cards de historial comercial según breakpoint
 - tarjetas de resumen semanal compactas
@@ -215,7 +215,7 @@ Backend:
 - soporta `.xlsx`, `.xls`, `.csv` y `.tsv`
 - crea o actualiza `Company` y `Contact`
 - deduplica por `empresa + email`, con fallback a `empresa + nombre completo`
-- asigna `Contact.stage = PROSPECTO`
+- asigna `Contact.stage` a la etapa inicial del kanban, visible como `Potenciales`
 
 Comando:
 

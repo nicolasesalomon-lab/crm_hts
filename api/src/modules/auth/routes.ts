@@ -43,6 +43,28 @@ function shouldExposeResetToken() {
 export const authRoutes: FastifyPluginAsync = async (fastify) => {
   const passwordResetDisabledResponse = { message: 'La recuperación de contraseña está deshabilitada temporalmente.' } as const
 
+  function publicUser(user: {
+    id: string
+    email: string
+    fullName: string
+    role: string
+    departmentId?: string | null
+    department?: { id: string; key: string; name: string } | null
+    branchId?: string | null
+    branch?: { id: string; key: string; name: string } | null
+  }) {
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      departmentId: user.departmentId ?? null,
+      department: user.department ?? null,
+      branchId: user.branchId ?? null,
+      branch: user.branch ?? null,
+    }
+  }
+
   fastify.post('/auth/login', async (request, reply) => {
     const parsed = loginSchema.safeParse(request.body)
 
@@ -55,6 +77,10 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 
     const user = await fastify.prisma.user.findUnique({
       where: { email: parsed.data.email },
+      include: {
+        department: { select: { id: true, key: true, name: true } },
+        branch: { select: { id: true, key: true, name: true } },
+      },
     })
 
     if (!user || !user.isActive) {
@@ -71,16 +97,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       sub: user.id,
       email: user.email,
       role: user.role,
+      departmentId: user.departmentId,
+      branchId: user.branchId,
     })
 
     return {
       accessToken,
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-      },
+      user: publicUser(user),
     }
   })
 
@@ -97,12 +120,16 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           email: true,
           fullName: true,
           role: true,
+          departmentId: true,
+          department: { select: { id: true, key: true, name: true } },
+          branchId: true,
+          branch: { select: { id: true, key: true, name: true } },
           isActive: true,
           createdAt: true,
         },
       })
 
-      return { user }
+      return { user: user ? publicUser(user) : null }
     }
   )
 

@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   USER
+  BRANCH_MANAGER
   READ_ONLY
 }
 
@@ -18,6 +19,7 @@ enum OpportunityStage {
   CONTACTADO
   CALIFICADO
   REUNION_AGENDADA
+  REUNION_REALIZADA
   PROPUESTA_ENVIADA
   NEGOCIACION
   ON_HOLD
@@ -48,123 +50,281 @@ enum ContactStage {
   CERRADO
 }
 
+enum Currency {
+  USD
+  ARS
+}
+
+enum ProjectStatus {
+  ACTIVO
+  EN_PAUSA
+  CANCELADO
+  FINALIZADO
+  CERRADO_COBRADO
+}
+
+enum InternalTaskStatus {
+  PENDIENTE
+  EN_PROCESO
+  DEVUELTA
+  REASIGNADA
+  RESUELTA
+  CANCELADA
+}
+
+enum CommitmentStatus {
+  PENDIENTE
+  CONFIRMADO
+  SUPERADO
+  CANCELADO
+}
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum NotificationStatus {
+  ACTIVE
+  SNOOZED
+  RESOLVED
+}
+
+enum SalesProjectionStatus {
+  BORRADOR
+  ACTIVA
+  CERRADA
+}
+
+enum AttachmentStorageProvider {
+  LOCAL
+  GOOGLE_DRIVE
+}
+
+enum ProjectDocumentType {
+  PURCHASE_ORDER
+  INVOICE
+  DELIVERY_NOTE
+  OTHER
+}
+
+enum ChangeProposalEntityType {
+  OPPORTUNITY
+  PROJECT
+}
+
+enum ChangeProposalStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CANCELADA
+}
+
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  passwordHash String
-  fullName     String
-  role         Role       @default(USER)
-  isActive     Boolean    @default(true)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  createdLogs  AuditLog[] @relation("AuditActor")
-  resetTokens  PasswordResetToken[]
+  id                       String                    @id @default(cuid())
+  email                    String                    @unique
+  passwordHash             String
+  fullName                 String
+  role                     Role                      @default(USER)
+  departmentId             String?
+  department               Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  branchId                 String?
+  branch                   Branch?                   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  isActive                 Boolean                   @default(true)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  createdLogs              AuditLog[]                @relation("AuditActor")
+  resetTokens              PasswordResetToken[]
+  ownedOpportunities       Opportunity[]             @relation("OpportunityOwner")
+  opportunityCollaborators OpportunityCollaborator[]
+  ownedProjects            Project[]                 @relation("ProjectOwner")
+  projectCollaborators     ProjectCollaborator[]
+  requestedTasks           InternalTask[]            @relation("TaskRequester")
+  assignedTasks            InternalTask[]            @relation("TaskAssignee")
+  uploadedAttachments      ActivityAttachment[]      @relation("AttachmentUploader")
+  uploadedProjectDocuments ProjectDocument[]         @relation("ProjectDocumentUploader")
+  createdCommitments       Commitment[]              @relation("CommitmentCreator")
+  ownedCommitments         Commitment[]              @relation("CommitmentOwner")
+  notifications            Notification[]
+  createdProjectionPlans   SalesProjectionPlan[]     @relation("ProjectionCreator")
+  requestedChangeProposals ChangeProposal[]          @relation("ChangeProposalRequester")
+  reviewChangeProposals    ChangeProposal[]          @relation("ChangeProposalReviewer")
+  lostOpportunities        Opportunity[]             @relation("OpportunityLostBy")
+
+  @@index([departmentId])
+  @@index([branchId])
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String   @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
 }
 
 model Company {
-  id            String        @id @default(cuid())
-  name          String        @unique
-  segment       String?
-  city          String?
-  solutionLine  String?
-  notes         String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  contacts      Contact[]
-  opportunities Opportunity[]
-  activities    Activity[]
+  id                 String                @id @default(cuid())
+  name               String                @unique
+  segment            String?
+  province           String?
+  city               String?
+  leadStage          OpportunityStage?
+  accountType        String?
+  relationshipStatus String?
+  accountPotential   String?
+  priority           Priority?
+  ownerName          String?
+  solutionLine       String?
+  notes              String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  contacts           Contact[]
+  opportunities      Opportunity[]
+  projects           Project[]
+  activities         Activity[]
+  internalTasks      InternalTask[]
+  commitments        Commitment[]
+  projectionLines    SalesProjectionLine[]
+
+  @@index([leadStage])
+  @@index([accountType])
+  @@index([relationshipStatus])
+  @@index([priority])
+  @@index([ownerName])
 }
 
 model Contact {
-  id                 String        @id @default(cuid())
-  companyId          String
-  company            Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  fullName           String
-  stage              ContactStage  @default(PROSPECTO)
-  position           Int           @default(0)
-  title              String?
-  channel            String?
-  email              String?
-  phone              String?
-  city               String?
-  leadStage          OpportunityStage?
-  priority           Priority      @default(MEDIA)
-  nextAction         String?
-  nextActionDate     DateTime?
-  lastActivityDate   DateTime?
-  ownerName          String?
-  potentialValue     Decimal?      @db.Decimal(12, 2)
-  probability        Int?
-  weightedAmount     Decimal?      @db.Decimal(12, 2)
-  notes              String?
-  score              Int?          @default(0)
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
-  opportunities      Opportunity[]
-  activities         Activity[]
+  id               String               @id @default(cuid())
+  companyId        String
+  company          Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fullName         String
+  stage            ContactStage         @default(PROSPECTO)
+  position         Int                  @default(0)
+  title            String?
+  channel          String?
+  email            String?
+  phone            String?
+  city             String?
+  leadStage        OpportunityStage?
+  priority         Priority             @default(MEDIA)
+  nextAction       String?
+  nextActionDate   DateTime?
+  lastActivityDate DateTime?
+  ownerName        String?
+  potentialValue   Decimal?             @db.Decimal(12, 2)
+  probability      Int?
+  weightedAmount   Decimal?             @db.Decimal(12, 2)
+  notes            String?
+  score            Int?                 @default(0)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  opportunities    Opportunity[]
+  opportunityLinks OpportunityContact[]
+  activities       Activity[]
+  activityLinks    ActivityContact[]
 
   @@index([companyId])
   @@index([stage, position])
 }
 
 model Opportunity {
-  id               String           @id @default(cuid())
+  id               String                    @id @default(cuid())
   companyId        String
-  company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company          Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   contactId        String?
-  contact          Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contact          Contact?                  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  ownerUserId      String?
+  ownerUser        User?                     @relation("OpportunityOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  branchId         String?
+  branch           Branch?                   @relation(fields: [branchId], references: [id], onDelete: SetNull)
   title            String
   stage            OpportunityStage
-  priority         Priority         @default(MEDIA)
-  probability      Int              @default(0)
-  potentialValue   Decimal          @db.Decimal(12, 2)
-  weightedAmount   Decimal          @db.Decimal(12, 2)
+  priority         Priority                  @default(MEDIA)
+  probability      Int                       @default(0)
+  potentialValue   Decimal                   @db.Decimal(12, 2)
+  weightedAmount   Decimal                   @db.Decimal(12, 2)
+  discountPercent  Decimal                   @default(0) @db.Decimal(5, 2)
+  currency         Currency                  @default(USD)
   nextAction       String?
   nextActionDate   DateTime?
   lastActivityDate DateTime?
   notes            String?
-  score            Int              @default(0)
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  score            Int                       @default(0)
+  lostAt           DateTime?
+  lostByUserId     String?
+  lostByUser       User?                     @relation("OpportunityLostBy", fields: [lostByUserId], references: [id], onDelete: SetNull)
+  lostReason       String?
+  lostNotes        String?
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  contacts         OpportunityContact[]
+  collaborators    OpportunityCollaborator[]
+  project          Project?
   activities       Activity[]
+  internalTasks    InternalTask[]
+  commitments      Commitment[]
+  changeProposals  ChangeProposal[]
 
   @@index([companyId])
   @@index([contactId])
+  @@index([ownerUserId])
+  @@index([branchId])
+  @@index([lostAt])
+  @@index([lostByUserId])
 }
 
 model Activity {
-  id            String         @id @default(cuid())
-  companyId     String
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  contactId     String?
-  contact       Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  opportunityId String?
-  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
-  type          ActivityType
-  subject       String
-  notes         String?
-  happenedAt    DateTime
-  nextAction    String?
-  nextActionDate DateTime?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id                 String               @id @default(cuid())
+  companyId          String
+  company            Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId          String?
+  contact            Contact?             @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  opportunityId      String?
+  opportunity        Opportunity?         @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  projectId          String?
+  project            Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  parentActivityId   String?
+  parentActivity     Activity?            @relation("ActivityFollowUps", fields: [parentActivityId], references: [id], onDelete: SetNull)
+  followUpActivities Activity[]           @relation("ActivityFollowUps")
+  type               ActivityType
+  medium             String?
+  reason             String?
+  subject            String
+  notes              String?
+  happenedAt         DateTime
+  nextAction         String?
+  nextActionDate     DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  attachments        ActivityAttachment[]
+  contacts           ActivityContact[]
+  internalTasks      InternalTask[]
+  notifications      Notification[]
 
   @@index([companyId])
   @@index([contactId])
   @@index([opportunityId])
+  @@index([projectId])
+  @@index([parentActivityId])
+}
+
+model ActivityContact {
+  activityId String
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  contactId  String
+  contact    Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@id([activityId, contactId])
+  @@index([contactId])
 }
 
 model AuditLog {
@@ -179,4 +339,370 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([actorUserId])
+}
+
+model Department {
+  id                       String                    @id @default(cuid())
+  key                      String                    @unique
+  name                     String
+  description              String?
+  isActive                 Boolean                   @default(true)
+  position                 Int                       @default(0)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  users                    User[]
+  assignedTasks            InternalTask[]
+  notifications            Notification[]
+  opportunityCollaborators OpportunityCollaborator[]
+  projectCollaborators     ProjectCollaborator[]
+}
+
+model Branch {
+  id            String        @id @default(cuid())
+  key           String        @unique
+  name          String
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  users         User[]
+  opportunities Opportunity[]
+  projects      Project[]
+}
+
+model ContactRole {
+  id                  String               @id @default(cuid())
+  key                 String               @unique
+  label               String
+  description         String?
+  isActive            Boolean              @default(true)
+  position            Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  opportunityContacts OpportunityContact[]
+}
+
+model OpportunityContact {
+  opportunityId String
+  contactId     String
+  roleId        String?
+  isPrimary     Boolean      @default(false)
+  notes         String?
+  createdAt     DateTime     @default(now())
+  opportunity   Opportunity  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  contact       Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  role          ContactRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@id([opportunityId, contactId])
+  @@index([contactId])
+  @@index([roleId])
+}
+
+model OpportunityCollaborator {
+  opportunityId String
+  userId        String
+  departmentId  String?
+  roleLabel     String?
+  createdAt     DateTime    @default(now())
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@id([opportunityId, userId])
+  @@index([userId])
+  @@index([departmentId])
+}
+
+model Project {
+  id                       String                @id @default(cuid())
+  opportunityId            String                @unique
+  opportunity              Opportunity           @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  companyId                String
+  company                  Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ownerUserId              String?
+  ownerUser                User?                 @relation("ProjectOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  branchId                 String?
+  branch                   Branch?               @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  title                    String
+  status                   ProjectStatus         @default(ACTIVO)
+  currency                 Currency              @default(USD)
+  amountNet                Decimal               @db.Decimal(12, 2)
+  taxPercent               Decimal               @default(0) @db.Decimal(5, 2)
+  taxAmount                Decimal               @default(0) @db.Decimal(12, 2)
+  amountGross              Decimal               @db.Decimal(12, 2)
+  discountPercent          Decimal               @default(0) @db.Decimal(5, 2)
+  purchaseOrderNumber      String?
+  purchaseOrderDate        DateTime?
+  purchaseOrderPaymentTerm String?
+  invoiceNumber            String?
+  invoiceDate              DateTime?
+  invoiceDueDate           DateTime?
+  billingNotes             String?
+  collectedAmount          Decimal?              @db.Decimal(12, 2)
+  collectionExchangeRate   Decimal?              @db.Decimal(12, 4)
+  expectedDeliveryDate     DateTime?
+  committedDeliveryDate    DateTime?
+  startedAt                DateTime              @default(now())
+  deliveredAt              DateTime?
+  finalizedAt              DateTime?
+  collectedAt              DateTime?
+  closedAt                 DateTime?
+  notes                    String?
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+  activities               Activity[]
+  collaborators            ProjectCollaborator[]
+  internalTasks            InternalTask[]
+  commitments              Commitment[]
+  documents                ProjectDocument[]
+  changeProposals          ChangeProposal[]
+
+  @@index([companyId])
+  @@index([ownerUserId])
+  @@index([branchId])
+  @@index([status])
+  @@index([invoiceNumber])
+  @@index([invoiceDueDate])
+}
+
+model ProjectCollaborator {
+  projectId    String
+  userId       String
+  departmentId String?
+  roleLabel    String?
+  createdAt    DateTime    @default(now())
+  project      Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@index([departmentId])
+}
+
+model ProjectDocument {
+  id               String                    @id @default(cuid())
+  projectId        String
+  project          Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploadedByUserId String?
+  uploadedByUser   User?                     @relation("ProjectDocumentUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  documentType     ProjectDocumentType       @default(OTHER)
+  storageProvider  AttachmentStorageProvider @default(LOCAL)
+  storageKey       String
+  fileName         String
+  mimeType         String
+  sizeBytes        Int
+  driveFileId      String?
+  createdAt        DateTime                  @default(now())
+
+  @@index([projectId])
+  @@index([uploadedByUserId])
+  @@index([documentType])
+}
+
+model InternalTask {
+  id                   String             @id @default(cuid())
+  companyId            String
+  company              Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  opportunityId        String?
+  opportunity          Opportunity?       @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  projectId            String?
+  project              Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  activityId           String?
+  activity             Activity?          @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  parentTaskId         String?
+  parentTask           InternalTask?      @relation("TaskThread", fields: [parentTaskId], references: [id], onDelete: SetNull)
+  childTasks           InternalTask[]     @relation("TaskThread")
+  requesterUserId      String?
+  requesterUser        User?              @relation("TaskRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  assigneeUserId       String?
+  assigneeUser         User?              @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  assigneeDepartmentId String?
+  assigneeDepartment   Department?        @relation(fields: [assigneeDepartmentId], references: [id], onDelete: SetNull)
+  title                String
+  description          String?
+  status               InternalTaskStatus @default(PENDIENTE)
+  priority             Priority           @default(MEDIA)
+  neededBy             DateTime?
+  response             String?
+  respondedAt          DateTime?
+  resolvedAt           DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  commitments          Commitment[]
+  notifications        Notification[]
+
+  @@index([companyId])
+  @@index([opportunityId])
+  @@index([projectId])
+  @@index([activityId])
+  @@index([parentTaskId])
+  @@index([requesterUserId])
+  @@index([assigneeUserId])
+  @@index([assigneeDepartmentId])
+  @@index([status, neededBy])
+}
+
+model Commitment {
+  id              String           @id @default(cuid())
+  companyId       String
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  opportunityId   String?
+  opportunity     Opportunity?     @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  projectId       String?
+  project         Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  taskId          String?
+  task            InternalTask?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  createdByUserId String?
+  createdByUser   User?            @relation("CommitmentCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  ownerUserId     String?
+  ownerUser       User?            @relation("CommitmentOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  type            String
+  title           String
+  value           String
+  dueDate         DateTime?
+  status          CommitmentStatus @default(CONFIRMADO)
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  notifications   Notification[]
+
+  @@index([companyId])
+  @@index([opportunityId])
+  @@index([projectId])
+  @@index([taskId])
+  @@index([createdByUserId])
+  @@index([ownerUserId])
+  @@index([status, dueDate])
+}
+
+model ActivityAttachment {
+  id               String                    @id @default(cuid())
+  activityId       String
+  activity         Activity                  @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  uploadedByUserId String?
+  uploadedByUser   User?                     @relation("AttachmentUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  storageProvider  AttachmentStorageProvider @default(LOCAL)
+  storageKey       String
+  fileName         String
+  mimeType         String
+  sizeBytes        Int
+  driveFileId      String?
+  createdAt        DateTime                  @default(now())
+
+  @@index([activityId])
+  @@index([uploadedByUserId])
+}
+
+model Notification {
+  id               String               @id @default(cuid())
+  userId           String?
+  user             User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId     String?
+  department       Department?          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  taskId           String?
+  task             InternalTask?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  activityId       String?
+  activity         Activity?            @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  opportunityId    String?
+  projectId        String?
+  commitmentId     String?
+  commitment       Commitment?          @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  changeProposalId String?
+  changeProposal   ChangeProposal?      @relation(fields: [changeProposalId], references: [id], onDelete: Cascade)
+  type             String
+  severity         NotificationSeverity @default(INFO)
+  title            String
+  message          String?
+  dueAt            DateTime?
+  readAt           DateTime?
+  status           NotificationStatus   @default(ACTIVE)
+  snoozedUntil     DateTime?
+  resolvedAt       DateTime?
+  createdAt        DateTime             @default(now())
+
+  @@index([userId, readAt])
+  @@index([departmentId, readAt])
+  @@index([status, dueAt])
+  @@index([status, snoozedUntil])
+  @@index([taskId])
+  @@index([activityId])
+  @@index([commitmentId])
+  @@index([changeProposalId])
+  @@index([severity, dueAt])
+}
+
+model ChangeProposal {
+  id              String                   @id @default(cuid())
+  entityType      ChangeProposalEntityType
+  opportunityId   String?
+  opportunity     Opportunity?             @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  projectId       String?
+  project         Project?                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requesterUserId String?
+  requesterUser   User?                    @relation("ChangeProposalRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  reviewerUserId  String?
+  reviewerUser    User?                    @relation("ChangeProposalReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+  status          ChangeProposalStatus     @default(PENDIENTE)
+  title           String
+  beforePayload   Json
+  afterPayload    Json
+  diffPayload     Json?
+  response        String?
+  reviewedAt      DateTime?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  notifications   Notification[]
+
+  @@index([entityType, status])
+  @@index([opportunityId])
+  @@index([projectId])
+  @@index([requesterUserId])
+  @@index([reviewerUserId])
+}
+
+model SalesProjectionPlan {
+  id                String                @id @default(cuid())
+  year              Int
+  baseYear          Int
+  globalIncreasePct Decimal               @default(0) @db.Decimal(5, 2)
+  status            SalesProjectionStatus @default(BORRADOR)
+  createdByUserId   String?
+  createdByUser     User?                 @relation("ProjectionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  lines             SalesProjectionLine[]
+
+  @@unique([year])
+  @@index([baseYear])
+  @@index([createdByUserId])
+}
+
+model SalesProjectionLine {
+  id                   String              @id @default(cuid())
+  planId               String
+  plan                 SalesProjectionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  companyId            String
+  company              Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  currency             Currency
+  baseAmountNet        Decimal             @default(0) @db.Decimal(12, 2)
+  baseAmountGross      Decimal             @default(0) @db.Decimal(12, 2)
+  globalIncreasePct    Decimal             @default(0) @db.Decimal(5, 2)
+  overrideIncreasePct  Decimal?            @db.Decimal(5, 2)
+  projectedAmountNet   Decimal             @default(0) @db.Decimal(12, 2)
+  projectedAmountGross Decimal             @default(0) @db.Decimal(12, 2)
+  notes                String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@unique([planId, companyId, currency])
+  @@index([companyId])
+  @@index([currency])
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

@@ -2,8 +2,11 @@ import { Priority, Role, OpportunityStage } from '@prisma/client'
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
+  activeOpportunityStages,
   ensureCompanyExists,
+  isActivePipelineStage,
   mutationRoles,
+  normalizeLocationText,
   normalizeOptionalText,
   normalizeRequiredText,
   toDecimal,
@@ -12,16 +15,21 @@ import {
 } from '../crm/shared.js'
 
 const CONTACT_STAGES = ['PROSPECTO', 'CONTACTADO', 'NEGOCIACION', 'CERRADO'] as const
+const activeLeadStageSchema = z
+  .nativeEnum(OpportunityStage)
+  .refine(isActivePipelineStage, {
+    message: `Etapa comercial no válida. Usá una de estas etapas: ${activeOpportunityStages.join(', ')}.`,
+  })
 
 const contactQuerySchema = z.object({
   q: z.string().trim().optional(),
   companyId: z.string().trim().optional(),
   priority: z.nativeEnum(Priority).optional(),
-  leadStage: z.nativeEnum(OpportunityStage).optional(),
+  leadStage: activeLeadStageSchema.optional(),
   stage: z.enum(CONTACT_STAGES).optional(),
 })
 
-const contactBodySchema = z.object({
+const contactBodyBaseSchema = z.object({
   companyId: z.string().min(1),
   fullName: z.string().min(2),
   stage: z.enum(CONTACT_STAGES).optional(),
@@ -31,7 +39,6 @@ const contactBodySchema = z.object({
   email: z.string().email().optional().nullable().or(z.literal('')),
   phone: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
-  leadStage: z.nativeEnum(OpportunityStage).optional().nullable(),
   priority: z.nativeEnum(Priority).optional(),
   nextAction: z.string().optional().nullable(),
   nextActionDate: z.coerce.date().optional().nullable(),
@@ -39,8 +46,22 @@ const contactBodySchema = z.object({
   potentialValue: z.coerce.number().optional().nullable(),
   probability: z.coerce.number().int().min(0).max(100).optional().nullable(),
   notes: z.string().optional().nullable(),
-  score: z.coerce.number().int().min(0).max(100).optional().nullable(),
 })
+
+function hasContactChannel(input: { email?: string | null; phone?: string | null }) {
+  return Boolean(input.email?.trim() || input.phone?.trim())
+}
+
+const contactBodySchema = contactBodyBaseSchema.superRefine((input, context) => {
+  if (!hasContactChannel(input)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['email'],
+      message: 'Completá email o teléfono: al menos uno es obligatorio',
+    })
+  }
+})
+const contactPatchSchema = contactBodyBaseSchema.partial()
 
 function buildContactData(input: z.infer<typeof contactBodySchema>) {
   const weightedAmount = toWeightedAmount(input.potentialValue, input.probability)
@@ -53,8 +74,7 @@ function buildContactData(input: z.infer<typeof contactBodySchema>) {
     channel: normalizeOptionalText(input.channel),
     email: normalizeOptionalText(input.email),
     phone: normalizeOptionalText(input.phone),
-    city: normalizeOptionalText(input.city),
-    leadStage: input.leadStage ?? null,
+    city: normalizeLocationText(input.city),
     priority: input.priority ?? Priority.MEDIA,
     nextAction: normalizeOptionalText(input.nextAction),
     nextActionDate: input.nextActionDate ?? null,
@@ -63,7 +83,6 @@ function buildContactData(input: z.infer<typeof contactBodySchema>) {
     probability: input.probability ?? null,
     weightedAmount,
     notes: normalizeOptionalText(input.notes),
-    score: input.score ?? 0,
   }
 }
 
@@ -151,7 +170,7 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/contacts',
     {
-      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.READ_ONLY]),
+      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.BRANCH_MANAGER, Role.READ_ONLY]),
     },
     async (request, reply) => {
       const parsed = contactQuerySchema.safeParse(request.query)
@@ -169,7 +188,7 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
         where: {
           ...(companyId ? { companyId } : {}),
           ...(priority ? { priority } : {}),
-          ...(leadStage ? { leadStage } : {}),
+          ...(leadStage ? { company: { leadStage } } : {}),
           ...(stage ? { stage } : {}),
           ...(q
             ? {
@@ -207,7 +226,7 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/contacts/:id',
     {
-      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.READ_ONLY]),
+      preHandler: fastify.authorize([Role.ADMIN, Role.USER, Role.BRANCH_MANAGER, Role.READ_ONLY]),
     },
     async (request, reply) => {
       const params = z.object({ id: z.string().min(1) }).safeParse(request.params)
@@ -295,7 +314,7 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const params = z.object({ id: z.string().min(1) }).safeParse(request.params)
-      const parsed = contactBodySchema.partial().safeParse(request.body)
+      const parsed = contactPatchSchema.safeParse(request.body)
 
       if (!params.success) {
         return reply.code(400).send({ message: 'Id inválido' })
@@ -324,6 +343,23 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
         }
       }
 
+      const nextEmail =
+        parsed.data.email !== undefined ? normalizeOptionalText(parsed.data.email) : existingContact.email
+      const nextPhone =
+        parsed.data.phone !== undefined ? normalizeOptionalText(parsed.data.phone) : existingContact.phone
+
+      if (!hasContactChannel({ email: nextEmail, phone: nextPhone })) {
+        return reply.code(400).send({
+          message: 'Payload inválido',
+          issues: {
+            fieldErrors: {
+              email: ['Completá email o teléfono: al menos uno es obligatorio'],
+            },
+            formErrors: [],
+          },
+        })
+      }
+
       const nextPotentialValue =
         parsed.data.potentialValue !== undefined
           ? parsed.data.potentialValue
@@ -342,8 +378,7 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
           : {}),
         ...(parsed.data.email !== undefined ? { email: normalizeOptionalText(parsed.data.email) } : {}),
         ...(parsed.data.phone !== undefined ? { phone: normalizeOptionalText(parsed.data.phone) } : {}),
-        ...(parsed.data.city !== undefined ? { city: normalizeOptionalText(parsed.data.city) } : {}),
-        ...(parsed.data.leadStage !== undefined ? { leadStage: parsed.data.leadStage } : {}),
+        ...(parsed.data.city !== undefined ? { city: normalizeLocationText(parsed.data.city) } : {}),
         ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
         ...(parsed.data.nextAction !== undefined
           ? { nextAction: normalizeOptionalText(parsed.data.nextAction) }
@@ -360,7 +395,6 @@ export const contactRoutes: FastifyPluginAsync = async (fastify) => {
         ...(parsed.data.probability !== undefined ? { probability: parsed.data.probability } : {}),
         weightedAmount: toWeightedAmount(nextPotentialValue, nextProbability),
         ...(parsed.data.notes !== undefined ? { notes: normalizeOptionalText(parsed.data.notes) } : {}),
-        ...(parsed.data.score !== undefined ? { score: parsed.data.score ?? 0 } : {}),
       }
 
       const hasOrderingChange =

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, Building2, Lock, Mail } from 'lucide-react'
+import { AlertCircle, Lock, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -40,17 +40,16 @@ export function LoginView() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,hsl(var(--primary)/0.14),transparent_30%),radial-gradient(circle_at_85%_15%,hsl(var(--accent)/0.12),transparent_22%)]" />
-      <Card className="relative z-10 w-full max-w-md border-border/70 bg-card/95 shadow-xl backdrop-blur">
-        <CardHeader className="space-y-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-            <Building2 className="h-5 w-5" />
+    <div className="hts-auth-screen relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
+      <Card className="crm-panel relative z-10 w-full max-w-md border-border/70 bg-card/95 shadow-xl backdrop-blur">
+        <CardHeader className="space-y-4">
+          <div className="hts-logo-tile flex h-16 w-32 items-center justify-center rounded-2xl px-4">
+            <img src="/brand/logo-hts.webp" alt="HTS" className="relative z-10 h-10 w-full object-contain" />
           </div>
           <div>
             <CardTitle className="text-2xl">Ingresar al CRM</CardTitle>
             <CardDescription className="mt-1">
-              Autenticación real contra el backend propio.
+              Gestión comercial HTS para oportunidades, proyectos y clientes.
             </CardDescription>
           </div>
         </CardHeader>

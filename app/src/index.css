@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,94 +6,94 @@
 
 @layer base {
   :root {
-    --background: 42 38% 97%;
-    --foreground: 218 28% 14%;
+    --background: 206 42% 97%;
+    --foreground: 203 66% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 218 28% 14%;
+    --card-foreground: 203 66% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 218 28% 14%;
-    --primary: 216 73% 24%;
-    --primary-foreground: 48 100% 96%;
-    --secondary: 40 60% 94%;
-    --secondary-foreground: 218 28% 14%;
-    --muted: 42 26% 93%;
-    --muted-foreground: 220 14% 40%;
-    --accent: 24 88% 54%;
-    --accent-foreground: 24 25% 12%;
+    --popover-foreground: 203 66% 14%;
+    --primary: 203 100% 31%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 202 35% 91%;
+    --secondary-foreground: 203 100% 17%;
+    --muted: 202 32% 93%;
+    --muted-foreground: 204 12% 40%;
+    --accent: 203 62% 55%;
+    --accent-foreground: 203 100% 17%;
     --destructive: 2 74% 52%;
     --destructive-foreground: 0 0% 98%;
-    --border: 30 18% 84%;
-    --input: 30 18% 84%;
-    --ring: 216 73% 24%;
-    --radius: 0.9rem;
-    --sidebar-background: 220 22% 13%;
-    --sidebar-foreground: 38 18% 92%;
-    --sidebar-primary: 36 32% 66%;
-    --sidebar-primary-foreground: 220 26% 12%;
-    --sidebar-accent: 220 17% 18%;
-    --sidebar-accent-foreground: 38 18% 92%;
-    --sidebar-border: 220 14% 24%;
-    --sidebar-ring: 36 32% 66%;
+    --border: 203 26% 84%;
+    --input: 203 26% 84%;
+    --ring: 203 100% 31%;
+    --radius: 0.72rem;
+    --sidebar-background: 203 100% 17%;
+    --sidebar-foreground: 202 36% 94%;
+    --sidebar-primary: 203 62% 55%;
+    --sidebar-primary-foreground: 203 100% 13%;
+    --sidebar-accent: 203 80% 22%;
+    --sidebar-accent-foreground: 202 36% 94%;
+    --sidebar-border: 203 56% 28%;
+    --sidebar-ring: 203 62% 55%;
   }
 
   .dark {
-    --background: 220 26% 8%;
-    --foreground: 42 33% 94%;
-    --card: 220 25% 10%;
-    --card-foreground: 42 33% 94%;
-    --popover: 220 25% 10%;
-    --popover-foreground: 42 33% 94%;
-    --primary: 39 92% 64%;
-    --primary-foreground: 222 41% 10%;
-    --secondary: 220 19% 16%;
-    --secondary-foreground: 42 33% 94%;
-    --muted: 220 19% 14%;
-    --muted-foreground: 216 16% 69%;
-    --accent: 12 87% 57%;
-    --accent-foreground: 30 40% 8%;
+    --background: 203 72% 7%;
+    --foreground: 202 42% 94%;
+    --card: 203 64% 10%;
+    --card-foreground: 202 42% 94%;
+    --popover: 203 64% 10%;
+    --popover-foreground: 202 42% 94%;
+    --primary: 203 62% 55%;
+    --primary-foreground: 203 100% 12%;
+    --secondary: 203 44% 17%;
+    --secondary-foreground: 202 42% 94%;
+    --muted: 203 42% 14%;
+    --muted-foreground: 202 24% 74%;
+    --accent: 199 45% 76%;
+    --accent-foreground: 203 100% 12%;
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 15% 20%;
-    --input: 220 15% 20%;
-    --ring: 39 92% 64%;
-    --sidebar-background: 220 24% 10%;
-    --sidebar-foreground: 38 22% 92%;
-    --sidebar-primary: 34 42% 68%;
-    --sidebar-primary-foreground: 222 29% 12%;
-    --sidebar-accent: 220 16% 14%;
-    --sidebar-accent-foreground: 38 22% 92%;
-    --sidebar-border: 220 12% 18%;
-    --sidebar-ring: 34 42% 68%;
+    --border: 203 35% 21%;
+    --input: 203 35% 21%;
+    --ring: 203 62% 55%;
+    --sidebar-background: 203 100% 12%;
+    --sidebar-foreground: 202 42% 94%;
+    --sidebar-primary: 203 62% 55%;
+    --sidebar-primary-foreground: 203 100% 12%;
+    --sidebar-accent: 203 62% 16%;
+    --sidebar-accent-foreground: 202 42% 94%;
+    --sidebar-border: 203 42% 24%;
+    --sidebar-ring: 203 62% 55%;
   }
 
   .cyberpunk {
-    --background: 232 46% 7%;
-    --foreground: 183 100% 95%;
-    --card: 232 42% 9%;
-    --card-foreground: 183 100% 95%;
-    --popover: 232 42% 9%;
-    --popover-foreground: 183 100% 95%;
-    --primary: 186 100% 53%;
-    --primary-foreground: 236 40% 10%;
-    --secondary: 294 71% 24%;
-    --secondary-foreground: 183 100% 95%;
-    --muted: 229 29% 15%;
-    --muted-foreground: 191 47% 74%;
-    --accent: 315 100% 60%;
-    --accent-foreground: 236 40% 10%;
+    --background: 204 52% 9%;
+    --foreground: 190 46% 94%;
+    --card: 204 48% 12%;
+    --card-foreground: 190 46% 94%;
+    --popover: 204 48% 12%;
+    --popover-foreground: 190 46% 94%;
+    --primary: 203 62% 55%;
+    --primary-foreground: 203 100% 10%;
+    --secondary: 203 38% 18%;
+    --secondary-foreground: 190 46% 94%;
+    --muted: 203 35% 15%;
+    --muted-foreground: 199 31% 75%;
+    --accent: 129 57% 59%;
+    --accent-foreground: 203 100% 10%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 184 62% 26%;
-    --input: 229 29% 15%;
-    --ring: 186 100% 53%;
-    --sidebar-background: 232 38% 9%;
-    --sidebar-foreground: 184 68% 93%;
-    --sidebar-primary: 188 78% 62%;
-    --sidebar-primary-foreground: 235 35% 12%;
-    --sidebar-accent: 230 24% 14%;
-    --sidebar-accent-foreground: 184 68% 93%;
-    --sidebar-border: 228 22% 20%;
-    --sidebar-ring: 188 78% 62%;
+    --border: 202 38% 25%;
+    --input: 203 35% 15%;
+    --ring: 129 57% 59%;
+    --sidebar-background: 203 100% 12%;
+    --sidebar-foreground: 190 46% 94%;
+    --sidebar-primary: 129 57% 59%;
+    --sidebar-primary-foreground: 203 100% 10%;
+    --sidebar-accent: 203 62% 16%;
+    --sidebar-accent-foreground: 190 46% 94%;
+    --sidebar-border: 202 38% 25%;
+    --sidebar-ring: 129 57% 59%;
   }
 }
 
@@ -103,17 +103,28 @@
   }
 
   html {
-    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
+    min-width: 320px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
+    min-width: 0;
+    overflow-x: hidden;
     background-image:
-      radial-gradient(circle at top left, hsl(var(--accent) / 0.05), transparent 26%),
-      radial-gradient(circle at 82% 10%, hsl(var(--primary) / 0.08), transparent 20%),
-      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)) 58%, hsl(var(--muted) / 0.58));
+      radial-gradient(circle at 12% 8%, hsl(var(--accent) / 0.16), transparent 27%),
+      radial-gradient(circle at 86% 0%, hsl(var(--primary) / 0.12), transparent 24%),
+      linear-gradient(120deg, transparent 0 28%, hsl(var(--primary) / 0.035) 28% 29%, transparent 29% 100%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)) 56%, hsl(var(--muted) / 0.62));
     background-attachment: fixed;
+  }
+
+  #root {
+    min-height: 100dvh;
+    min-width: 0;
   }
 
   h1,
@@ -121,31 +132,33 @@
   h3,
   h4,
   .font-display {
-    font-family: 'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
+    font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
     letter-spacing: -0.03em;
   }
 
   ::selection {
-    background: hsl(var(--accent) / 0.25);
+    background: hsl(var(--primary) / 0.22);
     color: hsl(var(--foreground));
   }
 
   .dark body {
     background-image:
-      radial-gradient(circle at top left, hsl(var(--accent) / 0.08), transparent 20%),
-      radial-gradient(circle at 80% 12%, hsl(var(--primary) / 0.16), transparent 24%),
-      linear-gradient(180deg, hsl(var(--background)), hsl(220 28% 7%));
+      radial-gradient(circle at 12% 0%, hsl(var(--primary) / 0.2), transparent 26%),
+      radial-gradient(circle at 88% 10%, hsl(var(--accent) / 0.13), transparent 22%),
+      linear-gradient(120deg, transparent 0 30%, hsl(var(--primary) / 0.06) 30% 30.5%, transparent 30.5% 100%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(203 78% 5%));
   }
 
   .cyberpunk body {
     background-image:
-      radial-gradient(circle at top, hsl(186 100% 53% / 0.14), transparent 30%),
-      radial-gradient(circle at 85% 12%, hsl(315 100% 60% / 0.18), transparent 24%),
-      linear-gradient(180deg, hsl(var(--background)), hsl(233 51% 6%));
+      radial-gradient(circle at 10% 0%, hsl(var(--primary) / 0.2), transparent 28%),
+      radial-gradient(circle at 90% 12%, hsl(var(--accent) / 0.16), transparent 22%),
+      linear-gradient(135deg, transparent 0 34%, hsl(var(--accent) / 0.04) 34% 34.5%, transparent 34.5% 100%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(204 60% 6%));
   }
 
   .cyberpunk ::selection {
-    background: hsl(315 100% 60% / 0.45);
+    background: hsl(var(--accent) / 0.35);
     color: hsl(var(--foreground));
   }
 
@@ -165,11 +178,94 @@
     background-color: hsl(var(--popover)) !important;
     color: hsl(var(--popover-foreground)) !important;
   }
+
+  @media (max-width: 767px) {
+    [data-slot="button"],
+    [data-slot="select-trigger"],
+    [data-slot="input"],
+    [data-slot="textarea"],
+    select {
+      min-height: 2.5rem;
+    }
+
+    [data-size="icon"],
+    [data-size="icon-sm"] {
+      min-width: 2.5rem;
+    }
+  }
 }
 
 @layer components {
   .crm-shell {
     position: relative;
+  }
+
+  .hts-sidebar {
+    background:
+      radial-gradient(circle at 14% 0%, hsl(var(--sidebar-primary) / 0.22), transparent 28%),
+      linear-gradient(145deg, hsl(var(--sidebar-background)), hsl(203 100% 12%));
+  }
+
+  .hts-sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--sidebar-primary) / 0.58) hsl(var(--sidebar-accent) / 0.22);
+  }
+
+  .hts-sidebar-scroll::-webkit-scrollbar {
+    width: 0.55rem;
+  }
+
+  .hts-sidebar-scroll::-webkit-scrollbar-track {
+    background:
+      linear-gradient(
+        180deg,
+        hsl(var(--sidebar-accent) / 0.18),
+        hsl(var(--sidebar-background) / 0.08)
+      );
+    border-radius: 999px;
+  }
+
+  .hts-sidebar-scroll::-webkit-scrollbar-thumb {
+    background:
+      linear-gradient(
+        180deg,
+        hsl(var(--sidebar-primary) / 0.78),
+        hsl(var(--sidebar-primary) / 0.36)
+      );
+    border: 2px solid hsl(var(--sidebar-background) / 0.82);
+    border-radius: 999px;
+  }
+
+  .hts-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background:
+      linear-gradient(
+        180deg,
+        hsl(var(--sidebar-primary) / 0.95),
+        hsl(var(--sidebar-primary) / 0.52)
+      );
+  }
+
+  .hts-auth-screen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 18% 10%, hsl(var(--accent) / 0.18), transparent 28%),
+      radial-gradient(circle at 82% 8%, hsl(var(--primary) / 0.16), transparent 24%),
+      linear-gradient(120deg, transparent 0 36%, hsl(var(--primary) / 0.055) 36% 37%, transparent 37% 100%);
+    pointer-events: none;
+  }
+
+  .hts-auth-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, hsl(var(--primary) / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--primary) / 0.045) 1px, transparent 1px);
+    background-size: 58px 58px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.34), rgba(0,0,0,0));
+    pointer-events: none;
   }
 
   .crm-shell::before {
@@ -178,33 +274,37 @@
     inset: 0;
     pointer-events: none;
     background-image:
-      linear-gradient(to right, hsl(var(--foreground) / 0.03) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--foreground) / 0.03) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: linear-gradient(180deg, rgba(0,0,0,0.42), rgba(0,0,0,0));
+      linear-gradient(to right, hsl(var(--primary) / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--primary) / 0.045) 1px, transparent 1px);
+    background-size: 52px 52px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0));
   }
 
   .crm-panel {
     @apply border shadow-sm;
     position: relative;
     overflow: hidden;
-    background: linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.88));
-    box-shadow: 0 18px 38px -28px hsl(var(--foreground) / 0.34);
+    background:
+      linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.92)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.045), transparent 54%);
+    box-shadow:
+      0 18px 42px -32px hsl(var(--foreground) / 0.38),
+      0 1px 0 hsl(var(--primary) / 0.06);
   }
 
   .crm-panel::before {
     content: '';
     position: absolute;
     inset: 0 0 auto 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.34), transparent);
+    height: 2px;
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.7), hsl(var(--accent) / 0.42), transparent);
     pointer-events: none;
   }
 
   .crm-panel-dark {
     background:
-      linear-gradient(180deg, hsl(var(--card) / 0.94), hsl(var(--card) / 0.9)),
-      linear-gradient(135deg, hsl(var(--primary) / 0.08), transparent 42%);
+      linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.9)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.12), transparent 42%);
   }
 
   .crm-kicker {
@@ -214,7 +314,8 @@
   .crm-chip {
     @apply inline-flex items-center gap-2 border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.16em];
     border-radius: 999px;
-    background: hsl(var(--background) / 0.8);
+    background: hsl(var(--card) / 0.82);
+    color: hsl(var(--primary));
   }
 
   .crm-section-title {
@@ -224,27 +325,27 @@
   .crm-toolbar-band {
     position: relative;
     overflow: hidden;
-    border-radius: 1.15rem;
+    border-radius: 1rem;
     border: 1px solid hsl(var(--border) / 0.7);
     background:
-      linear-gradient(135deg, hsl(var(--primary) / 0.1), transparent 52%),
-      linear-gradient(180deg, hsl(var(--background) / 0.92), hsl(var(--muted) / 0.62));
+      linear-gradient(135deg, hsl(var(--primary) / 0.12), transparent 52%),
+      linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--muted) / 0.68));
   }
 
   .crm-header-shell {
     position: relative;
     overflow: hidden;
     background:
-      linear-gradient(180deg, hsl(var(--background) / 0.92), hsl(var(--background) / 0.82)),
-      linear-gradient(135deg, hsl(var(--primary) / 0.08), transparent 52%);
+      linear-gradient(180deg, hsl(var(--card) / 0.94), hsl(var(--background) / 0.86)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.1), transparent 48%);
   }
 
   .crm-header-shell::before {
     content: '';
     position: absolute;
     inset: auto 0 0 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.45), transparent);
+    height: 2px;
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.72), hsl(var(--accent) / 0.42), transparent);
     pointer-events: none;
   }
 
@@ -253,8 +354,8 @@
     position: absolute;
     inset: 0;
     background-image: linear-gradient(to right, hsl(var(--foreground) / 0.05) 1px, transparent 1px);
-    background-size: 20px 100%;
-    mask-image: linear-gradient(90deg, rgba(0,0,0,0.2), rgba(0,0,0,0));
+    background-size: 24px 100%;
+    mask-image: linear-gradient(90deg, rgba(0,0,0,0.24), rgba(0,0,0,0));
     pointer-events: none;
   }
 
@@ -264,7 +365,7 @@
     border: 1px solid hsl(var(--border) / 0.72);
     background:
       linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.9)),
-      linear-gradient(135deg, hsl(var(--primary) / 0.05), transparent 58%);
+      linear-gradient(135deg, hsl(var(--primary) / 0.07), transparent 58%);
     box-shadow: 0 18px 38px -30px hsl(var(--foreground) / 0.34);
   }
 
@@ -273,14 +374,14 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: 4px;
-    background: linear-gradient(180deg, hsl(var(--primary) / 0.18), hsl(var(--accent) / 0.48));
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.6), hsl(var(--accent) / 0.42));
   }
 
   .crm-kanban-column {
     position: relative;
     background:
       linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.9)),
-      linear-gradient(135deg, hsl(var(--primary) / 0.05), transparent 58%);
+      linear-gradient(135deg, hsl(var(--primary) / 0.07), transparent 58%);
     box-shadow: 0 18px 40px -32px hsl(var(--foreground) / 0.42);
   }
 
@@ -289,14 +390,34 @@
     position: absolute;
     inset: 0 0 auto 0;
     height: 3px;
-    background: linear-gradient(90deg, hsl(var(--primary) / 0.55), hsl(var(--accent) / 0.38));
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.68), hsl(var(--accent) / 0.42));
     opacity: 0.7;
   }
 
   .crm-kanban-card {
     background:
       linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.92)),
-      linear-gradient(135deg, hsl(var(--primary) / 0.04), transparent 58%);
+      linear-gradient(135deg, hsl(var(--primary) / 0.055), transparent 58%);
     box-shadow: 0 18px 34px -28px hsl(var(--foreground) / 0.38);
+  }
+
+  .hts-logo-tile {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid hsl(var(--border) / 0.72);
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.98), rgba(255,255,255,0.9)),
+      linear-gradient(135deg, hsl(var(--primary) / 0.1), transparent 60%);
+    box-shadow: 0 14px 30px -24px hsl(var(--foreground) / 0.5);
+  }
+
+  .hts-logo-tile::after {
+    content: '';
+    position: absolute;
+    inset: auto -12% -34% 36%;
+    height: 72%;
+    transform: rotate(-18deg);
+    background: hsl(var(--primary) / 0.08);
+    pointer-events: none;
   }
 }

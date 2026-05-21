@@ -50,6 +50,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAssignableUsers } from '@/hooks/useAssignableUsers';
 import { apiRequest } from '@/lib/crm-api';
 import { useAuth } from '@/lib/auth';
+import { formatDateOnly } from '@/lib/date-utils';
 import { readStringParam, updateSearchParams } from '@/lib/search-params';
 
 type ContactStage = 'PROSPECTO' | 'CONTACTADO' | 'NEGOCIACION' | 'CERRADO';
@@ -93,7 +94,7 @@ const stages: Array<{
 }> = [
   {
     id: 'PROSPECTO',
-    label: 'Prospecto',
+    label: 'Potenciales',
     tone: 'from-slate-600 to-slate-500',
     chipClassName: 'bg-slate-500/12 text-slate-700 dark:text-slate-200 border-slate-500/20',
   },
@@ -105,14 +106,14 @@ const stages: Array<{
   },
   {
     id: 'NEGOCIACION',
-    label: 'Negociación',
-    tone: 'from-amber-500 to-orange-500',
-    chipClassName: 'bg-amber-500/12 text-amber-700 dark:text-amber-200 border-amber-500/20',
+    label: 'Negociación en curso',
+    tone: 'from-primary to-sky-500',
+    chipClassName: 'bg-primary/12 text-primary dark:text-sky-200 border-primary/20',
   },
   {
     id: 'CERRADO',
     label: 'Cerrado',
-    tone: 'from-emerald-600 to-teal-500',
+    tone: 'from-emerald-600 to-[#61CE70]',
     chipClassName: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-200 border-emerald-500/20',
   },
 ];
@@ -139,15 +140,10 @@ function formatDateLabel(value: string | null) {
     return null;
   }
 
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat('es-AR', {
+  return formatDateOnly(value, value, {
     day: '2-digit',
     month: 'short',
-  }).format(date);
+  });
 }
 
 function ContactCardBody({
@@ -218,12 +214,10 @@ function ContactCardBody({
       </div>
 
       {canMutate ? (
-        <div className="mt-3 flex gap-2">
-          <Button
+        <div className="mt-3 grid w-full min-w-0 max-w-full grid-cols-2 gap-1.5 overflow-hidden">
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            className="flex-1 gap-1 rounded-xl"
+            className="inline-flex h-8 min-w-0 max-w-full items-center justify-center gap-1 overflow-hidden rounded-xl border border-input bg-background px-1.5 text-[11px] font-medium leading-none transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
@@ -231,14 +225,12 @@ function ContactCardBody({
             }}
             disabled={isPending || currentIndex === 0}
           >
-            <ChevronLeft className="h-4 w-4" />
-            Atrás
-          </Button>
-          <Button
+            <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 truncate">Atrás</span>
+          </button>
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            className="flex-1 gap-1 rounded-xl"
+            className="inline-flex h-8 min-w-0 max-w-full items-center justify-center gap-1 overflow-hidden rounded-xl border border-input bg-background px-1.5 text-[11px] font-medium leading-none transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
@@ -246,9 +238,9 @@ function ContactCardBody({
             }}
             disabled={isPending || currentIndex === stages.length - 1}
           >
-            Adelante
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+            <span className="min-w-0 truncate">Adelante</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+          </button>
         </div>
       ) : null}
     </>
@@ -288,7 +280,7 @@ function SortableContactCard({
         transform: CSS.Transform.toString(transform),
         transition: transition ?? 'transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1)',
       }}
-      className={`crm-kanban-card rounded-[1.35rem] border border-border/70 p-3.5 text-left transition-all duration-200 ${
+      className={`crm-kanban-card w-full min-w-0 max-w-full overflow-hidden rounded-[1.35rem] border border-border/70 p-3.5 text-left transition-all duration-200 ${
         canMutate ? 'cursor-grab active:cursor-grabbing' : ''
       } ${isDragging ? 'scale-[0.985] opacity-40 shadow-none' : 'hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_22px_44px_-34px_hsl(var(--foreground)/0.5)]'} ${isPending ? 'ring-2 ring-primary/20' : ''}`}
       onClick={onOpen}
@@ -328,7 +320,7 @@ function DroppableColumn({
   return (
     <Card
       ref={setNodeRef}
-      className={`crm-kanban-column min-w-0 overflow-hidden rounded-[1.6rem] border border-border/70 transition-all duration-200 ${
+      className={`crm-kanban-column w-full min-w-0 max-w-full overflow-hidden rounded-[1.6rem] border border-border/70 transition-all duration-200 ${
         highlighted || isOver ? 'border-primary/35 ring-2 ring-primary/15' : ''
       }`}
     >
@@ -346,7 +338,7 @@ function DroppableColumn({
         </div>
       </div>
 
-      <CardContent className="grid min-h-[220px] gap-2.5 p-2.5">
+      <CardContent className="grid min-h-[220px] min-w-0 gap-2.5 overflow-hidden p-2.5">
         <SortableContext items={contacts.map((contact) => contact.id)} strategy={verticalListSortingStrategy}>
           {children}
         </SortableContext>
@@ -469,7 +461,7 @@ function ContactDialog({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="title">Cargo</Label>
+              <Label htmlFor="title">Cargo (opcional)</Label>
               <Input
                 id="title"
                 value={title}
@@ -480,7 +472,7 @@ function ContactDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email (opcional)</Label>
               <Input
                 id="email"
                 type="email"
@@ -490,7 +482,7 @@ function ContactDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">Teléfono</Label>
+              <Label htmlFor="phone">Teléfono (opcional)</Label>
               <Input
                 id="phone"
                 value={phone}
@@ -882,7 +874,7 @@ export function ContactKanbanView() {
             setDropStage(null);
           }}
         >
-          <div className="grid gap-3 xl:grid-cols-4">
+          <div className="grid min-w-0 gap-3 xl:grid-cols-4">
             {contactsByStage.map((stage) => (
               <DroppableColumn
                 key={stage.id}

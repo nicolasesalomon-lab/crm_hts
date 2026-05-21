@@ -9,6 +9,11 @@ const envSchema = z
     PORT: z.coerce.number().int().positive().default(4000),
     ACCESS_TOKEN_TTL: z.string().default('8h'),
     APP_BASE_URL: z.string().url().default('http://localhost:5173'),
+    ATTACHMENT_STORAGE_PROVIDER: z.enum(['LOCAL', 'GOOGLE_DRIVE']).default('LOCAL'),
+    LOCAL_UPLOAD_DIR: z.string().min(1).default('uploads/evidence'),
+    UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
+    GOOGLE_DRIVE_FOLDER_ID: z.string().min(1).optional(),
+    GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
     PASSWORD_RESET_ENABLED: z
       .enum(['true', 'false'])
       .optional()

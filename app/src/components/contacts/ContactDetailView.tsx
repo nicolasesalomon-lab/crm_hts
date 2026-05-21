@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ActivityFormDialog } from '@/components/activities/ActivityFormDialog';
 import { ContactFormDialog } from '@/components/contacts/ContactFormDialog';
 import { OpportunityFormDialog } from '@/components/pipeline/OpportunityFormDialog';
 import { RemoteStateAlert } from '@/components/RemoteStateAlert';
@@ -10,6 +11,8 @@ import { ViewToolbar } from '@/components/ViewToolbar';
 import { estadoColors, prioridadColors } from '@/data/crmData';
 import { useAuth } from '@/lib/auth';
 import { useCrm } from '@/lib/crm-store';
+import { dateOnlyTimestamp, formatDateOnly } from '@/lib/date-utils';
+import { formatLocationParts } from '@/lib/location';
 import type { Oportunidad } from '@/types/crm';
 import {
   ArrowLeft,
@@ -23,7 +26,6 @@ import {
   Phone,
   Plus,
   Trash2,
-  TrendingUp,
   User,
 } from 'lucide-react';
 import {
@@ -34,12 +36,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 const activityColors = {
-  Llamada: 'border-blue-200 bg-blue-50 text-blue-700',
-  Email: 'border-purple-200 bg-purple-50 text-purple-700',
-  Reunión: 'border-green-200 bg-green-50 text-green-700',
-  WhatsApp: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  Demo: 'border-orange-200 bg-orange-50 text-orange-700',
-  Visita: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  'Contacto comercial': 'border-blue-200 bg-blue-50 text-blue-700',
+  Seguimiento: 'border-slate-200 bg-slate-50 text-slate-700',
+  Reunión: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  'Validación técnica': 'border-sky-200 bg-sky-50 text-sky-700',
+  'Coordinación logística': 'border-cyan-200 bg-cyan-50 text-cyan-700',
+  'Envío de documentación': 'border-blue-200 bg-blue-50 text-blue-800',
+  Otro: 'border-zinc-200 bg-zinc-50 text-zinc-700',
 } as const;
 
 export function ContactDetailView() {
@@ -51,6 +54,7 @@ export function ContactDetailView() {
     companies,
     opportunities,
     upsertContact,
+    upsertActivity,
     upsertOpportunity,
     deleteOpportunity,
     isLoading,
@@ -59,6 +63,7 @@ export function ContactDetailView() {
     reload,
   } = useCrm();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [activityDialogOpen, setActivityDialogOpen] = useState(false);
   const [opportunityDialogOpen, setOpportunityDialogOpen] = useState(false);
   const [editingOpportunity, setEditingOpportunity] = useState<Oportunidad | null>(null);
 
@@ -70,8 +75,11 @@ export function ContactDetailView() {
     }
 
     return activities
-      .filter((activity) => activity.contactId === contact.id)
-      .sort((left, right) => new Date(right.fecha).getTime() - new Date(left.fecha).getTime());
+      .filter(
+        (activity) =>
+          activity.contactId === contact.id || activity.contactIds?.includes(contact.id)
+      )
+      .sort((left, right) => dateOnlyTimestamp(right.fecha) - dateOnlyTimestamp(left.fecha));
   }, [activities, contact]);
   const contactOpportunities = useMemo(
     () =>
@@ -120,7 +128,7 @@ export function ContactDetailView() {
       <ViewToolbar
         icon={<Building2 className="h-5 w-5" />}
         title={contact.empresa}
-        description={`${contact.contacto} · ${contact.cargo}`}
+        description={`${contact.contacto}${contact.cargo ? ` · ${contact.cargo}` : ''}`}
         summary={`${contactActivities.length} actividades · ${contactOpportunities.length} oportunidades`}
         actions={
           <>
@@ -130,6 +138,12 @@ export function ContactDetailView() {
                 Volver
               </Link>
             </Button>
+            {canMutate ? (
+              <Button variant="outline" className="gap-2" onClick={() => setActivityDialogOpen(true)}>
+                <Calendar className="h-4 w-4" />
+                Registrar actividad
+              </Button>
+            ) : null}
             {canMutate ? (
               <Button className="gap-2" onClick={() => setDialogOpen(true)}>
                 <Pencil className="h-4 w-4" />
@@ -149,9 +163,9 @@ export function ContactDetailView() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border bg-muted/20 p-3.5 sm:p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Score
+            Potencial cuenta
           </p>
-          <p className="mt-2 text-2xl font-semibold">{contact.score}</p>
+          <p className="mt-2 text-2xl font-semibold">{contact.potencial}</p>
         </div>
         <div className="rounded-2xl border bg-muted/20 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
@@ -186,26 +200,40 @@ export function ContactDetailView() {
                   <User className="h-4 w-4 text-muted-foreground" />
                   {contact.contacto}
                 </p>
-                <p className="text-sm text-muted-foreground">{contact.cargo}</p>
+                <p className="text-sm text-muted-foreground">{contact.cargo || 'Sin cargo cargado'}</p>
               </div>
               <div className="rounded-xl bg-muted/30 p-3">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Canales</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Datos de contacto</p>
                 <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
-                  <a href={`mailto:${contact.email}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-                    <Mail className="h-4 w-4" />
-                    {contact.email}
-                  </a>
-                  <a href={`tel:${contact.telefono}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-                    <Phone className="h-4 w-4" />
-                    {contact.telefono}
-                  </a>
+                  {contact.email ? (
+                    <a href={`mailto:${contact.email}`} className="inline-flex items-center gap-2 text-primary hover:underline">
+                      <Mail className="h-4 w-4" />
+                      {contact.email}
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                      <Mail className="h-4 w-4" />
+                      Sin email
+                    </span>
+                  )}
+                  {contact.telefono ? (
+                    <a href={`tel:${contact.telefono}`} className="inline-flex items-center gap-2 text-primary hover:underline">
+                      <Phone className="h-4 w-4" />
+                      {contact.telefono}
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                      <Phone className="h-4 w-4" />
+                      Sin teléfono
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="rounded-xl bg-muted/30 p-3">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Ubicación</p>
                 <p className="mt-1 inline-flex items-center gap-2 text-sm">
                   <MapPin className="h-4 w-4 text-muted-foreground" />
-                  {contact.ciudad}
+                  {formatLocationParts(contact.provincia, contact.ciudad) || 'Sin ubicación'}
                 </p>
               </div>
             </div>
@@ -220,21 +248,15 @@ export function ContactDetailView() {
                 </Badge>
               </div>
               <div className="rounded-xl bg-muted/30 p-3">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Pipeline</p>
-                <p className="mt-1 flex items-center gap-2 text-lg font-semibold">
-                  <TrendingUp className="h-4 w-4 text-primary" />
-                  ${contact.valorPotencial.toLocaleString()}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {contact.probabilidad}% de probabilidad · score {contact.score}
-                </p>
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Potencial de cuenta</p>
+                <p className="mt-1 text-lg font-semibold">{contact.potencial}</p>
               </div>
               <div className="rounded-xl bg-muted/30 p-3">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Próxima acción</p>
                 <p className="mt-1 text-sm font-medium">{contact.proximaAccion}</p>
                 <p className="text-sm text-muted-foreground">
                   {contact.fechaProximaAccion
-                    ? new Date(contact.fechaProximaAccion).toLocaleDateString('es-AR')
+                    ? formatDateOnly(contact.fechaProximaAccion)
                     : 'Sin fecha'}
                 </p>
               </div>
@@ -259,7 +281,7 @@ export function ContactDetailView() {
                   </Badge>
                   <p className="text-sm font-medium">{lastActivity.resultado}</p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(lastActivity.fecha).toLocaleDateString('es-AR')} · {lastActivity.responsable}
+                    {formatDateOnly(lastActivity.fecha)} · {lastActivity.responsable}
                   </p>
                 </div>
               ) : (
@@ -273,6 +295,16 @@ export function ContactDetailView() {
               <CardTitle className="text-base">Atajos</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
+              {canMutate ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => setActivityDialogOpen(true)}
+                >
+                  Registrar actividad
+                </Button>
+              ) : null}
               <Button variant="outline" className="w-full justify-start" asChild>
                 <Link to={`/empresas/${encodeURIComponent(contact.empresa)}`}>
                   Ver empresa
@@ -390,7 +422,7 @@ export function ContactDetailView() {
                     <div className="text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
-                        {new Date(activity.fecha).toLocaleDateString('es-AR')}
+                        {formatDateOnly(activity.fecha)}
                       </div>
                     </div>
                   </div>
@@ -399,7 +431,7 @@ export function ContactDetailView() {
                     <span className="font-medium">{activity.proximaAccion}</span>
                     <span className="text-muted-foreground">
                       {activity.fechaProxima
-                        ? `· ${new Date(activity.fechaProxima).toLocaleDateString('es-AR')}`
+                        ? `· ${formatDateOnly(activity.fechaProxima)}`
                         : '· sin fecha'}
                     </span>
                   </div>
@@ -419,6 +451,16 @@ export function ContactDetailView() {
         companies={companies}
         onOpenChange={setDialogOpen}
         onSave={upsertContact}
+      />
+      <ActivityFormDialog
+        open={canMutate && activityDialogOpen}
+        companies={companies}
+        contacts={contacts}
+        opportunities={opportunities}
+        initialCompanyName={contact.empresa}
+        initialContactId={contact.id}
+        onOpenChange={setActivityDialogOpen}
+        onSave={upsertActivity}
       />
       <OpportunityFormDialog
         open={canMutate && opportunityDialogOpen}

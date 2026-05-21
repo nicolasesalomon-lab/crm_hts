@@ -1,14 +1,19 @@
 import type { LucideIcon } from 'lucide-react';
-import { BarChart3, ClipboardList, History, LayoutDashboard, PanelsTopLeft, Shield, Target, Users } from 'lucide-react';
+import { BarChart3, Bell, BriefcaseBusiness, ClipboardCheck, ClipboardList, History, LayoutDashboard, Settings, Shield, Target, TrendingUp, Users } from 'lucide-react';
 
 export type CrmRouteId =
   | 'dashboard'
-  | 'contact-kanban'
   | 'contacts'
   | 'pipeline'
+  | 'projects'
+  | 'internal-tasks'
+  | 'notifications'
+  | 'operational-reports'
+  | 'sales-projections'
   | 'activities'
   | 'admin-dashboard'
   | 'admin-users'
+  | 'admin-settings'
   | 'admin-audit';
 
 export interface CrmRouteDefinition {
@@ -22,15 +27,6 @@ export interface CrmRouteDefinition {
 }
 
 export const crmRoutes: CrmRouteDefinition[] = [
-  {
-    id: 'contact-kanban',
-    path: '/crm/contactos',
-    label: 'CRM Kanban',
-    title: 'CRM de contactos',
-    shortcut: 'CK',
-    icon: PanelsTopLeft,
-    section: 'crm',
-  },
   {
     id: 'dashboard',
     path: '/dashboard',
@@ -56,6 +52,51 @@ export const crmRoutes: CrmRouteDefinition[] = [
     title: 'Pipeline de ventas',
     shortcut: 'PL',
     icon: Target,
+    section: 'crm',
+  },
+  {
+    id: 'projects',
+    path: '/proyectos',
+    label: 'Proyectos',
+    title: 'Proyectos y entregas',
+    shortcut: 'PY',
+    icon: BriefcaseBusiness,
+    section: 'crm',
+  },
+  {
+    id: 'internal-tasks',
+    path: '/solicitudes',
+    label: 'Solicitudes',
+    title: 'Solicitudes internas',
+    shortcut: 'SI',
+    icon: ClipboardCheck,
+    section: 'crm',
+  },
+  {
+    id: 'notifications',
+    path: '/alertas',
+    label: 'Alertas',
+    title: 'Centro de alertas',
+    shortcut: 'AL',
+    icon: Bell,
+    section: 'crm',
+  },
+  {
+    id: 'operational-reports',
+    path: '/reportes',
+    label: 'Reportes',
+    title: 'Reportes operativos',
+    shortcut: 'RO',
+    icon: BarChart3,
+    section: 'crm',
+  },
+  {
+    id: 'sales-projections',
+    path: '/proyeccion',
+    label: 'Proyección',
+    title: 'Proyección anual',
+    shortcut: 'PR',
+    icon: TrendingUp,
     section: 'crm',
   },
   {
@@ -86,6 +127,15 @@ export const crmRoutes: CrmRouteDefinition[] = [
     section: 'admin',
   },
   {
+    id: 'admin-settings',
+    path: '/admin/ajustes',
+    label: 'Ajustes',
+    title: 'Ajustes del CRM',
+    shortcut: 'AJ',
+    icon: Settings,
+    section: 'admin',
+  },
+  {
     id: 'admin-audit',
     path: '/admin/auditoria',
     label: 'Auditoría',
@@ -105,11 +155,15 @@ export function getRouteByPath(pathname: string) {
   }
 
   if (pathname.startsWith('/crm/contactos')) {
-    return crmRoutes.find((route) => route.id === 'contact-kanban') ?? crmRoutes[0];
+    return crmRoutes.find((route) => route.id === 'contacts') ?? crmRoutes[0];
   }
 
   if (pathname.startsWith('/admin/usuarios')) {
     return crmRoutes.find((route) => route.id === 'admin-users') ?? crmRoutes[0];
+  }
+
+  if (pathname.startsWith('/admin/ajustes')) {
+    return crmRoutes.find((route) => route.id === 'admin-settings') ?? crmRoutes[0];
   }
 
   if (pathname.startsWith('/admin/auditoria')) {
@@ -122,6 +176,26 @@ export function getRouteByPath(pathname: string) {
 
   if (pathname.startsWith('/oportunidades/')) {
     return crmRoutes.find((route) => route.id === 'pipeline') ?? crmRoutes[0];
+  }
+
+  if (pathname.startsWith('/proyectos')) {
+    return crmRoutes.find((route) => route.id === 'projects') ?? crmRoutes[0];
+  }
+
+  if (pathname.startsWith('/solicitudes')) {
+    return crmRoutes.find((route) => route.id === 'internal-tasks') ?? crmRoutes[0];
+  }
+
+  if (pathname.startsWith('/alertas')) {
+    return crmRoutes.find((route) => route.id === 'notifications') ?? crmRoutes[0];
+  }
+
+  if (pathname.startsWith('/reportes')) {
+    return crmRoutes.find((route) => route.id === 'operational-reports') ?? crmRoutes[0];
+  }
+
+  if (pathname.startsWith('/proyeccion')) {
+    return crmRoutes.find((route) => route.id === 'sales-projections') ?? crmRoutes[0];
   }
 
   if (pathname.startsWith('/actividades/')) {

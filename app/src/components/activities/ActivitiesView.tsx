@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,8 +16,9 @@ import { RemoteStateAlert } from '@/components/RemoteStateAlert';
 import { ViewToolbar } from '@/components/ViewToolbar';
 import { useAuth } from '@/lib/auth';
 import { useCrm } from '@/lib/crm-store';
+import { dateOnlyTimestamp, formatDateInputValue, formatDateOnly } from '@/lib/date-utils';
 import { readEnumParam, readStringParam, updateSearchParams } from '@/lib/search-params';
-import type { Actividad, TipoActividad } from '@/types/crm';
+import type { Actividad, Contacto, TipoActividad } from '@/types/crm';
 import { TIPOS_ACTIVIDAD } from '@/types/crm';
 import {
   ArrowRight,
@@ -28,7 +30,6 @@ import {
   Filter,
   History,
   Mail,
-  MessageSquare,
   MoreHorizontal,
   Phone,
   Plus,
@@ -38,25 +39,80 @@ import {
 } from 'lucide-react';
 
 const tipoIcons: Record<TipoActividad, React.ReactNode> = {
-  Llamada: <Phone className="h-4 w-4" />,
-  Email: <Mail className="h-4 w-4" />,
+  'Contacto comercial': <Phone className="h-4 w-4" />,
+  Seguimiento: <ArrowRight className="h-4 w-4" />,
   Reunión: <User className="h-4 w-4" />,
-  WhatsApp: <MessageSquare className="h-4 w-4" />,
-  Demo: <Video className="h-4 w-4" />,
-  Visita: <Building2 className="h-4 w-4" />,
+  'Validación técnica': <Video className="h-4 w-4" />,
+  'Coordinación logística': <Building2 className="h-4 w-4" />,
+  'Envío de documentación': <Mail className="h-4 w-4" />,
+  Otro: <History className="h-4 w-4" />,
 };
 
 const tipoColors: Record<TipoActividad, string> = {
-  Llamada: 'bg-blue-100 text-blue-800 border-blue-200',
-  Email: 'bg-purple-100 text-purple-800 border-purple-200',
-  Reunión: 'bg-green-100 text-green-800 border-green-200',
-  WhatsApp: 'bg-green-100 text-green-700 border-green-200',
-  Demo: 'bg-orange-100 text-orange-800 border-orange-200',
-  Visita: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  'Contacto comercial': 'bg-blue-100 text-blue-800 border-blue-200',
+  Seguimiento: 'bg-slate-100 text-slate-800 border-slate-200',
+  Reunión: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  'Validación técnica': 'bg-sky-100 text-sky-800 border-sky-200',
+  'Coordinación logística': 'bg-cyan-100 text-cyan-800 border-cyan-200',
+  'Envío de documentación': 'bg-blue-100 text-blue-900 border-blue-200',
+  Otro: 'bg-zinc-100 text-zinc-800 border-zinc-200',
 };
 
 const tipos: Array<TipoActividad | 'Todos'> = ['Todos', ...TIPOS_ACTIVIDAD];
 const vinculos = ['Todas', 'Con oportunidad', 'Sin oportunidad'] as const;
+
+function getActivityContactSummary(activity: Actividad, contactMap: Map<string, Contacto>) {
+  const rawContactIds = activity.contactIds?.length
+    ? activity.contactIds
+    : activity.contactId
+      ? [activity.contactId]
+      : [];
+  const contactIds = Array.from(new Set(rawContactIds));
+  const contactNames = activity.contacto
+    .split(',')
+    .map((contactName) => contactName.trim())
+    .filter(Boolean);
+  const primaryContactId = activity.contactId ?? contactIds[0] ?? null;
+  const orderedContactIds = primaryContactId
+    ? [primaryContactId, ...contactIds.filter((contactId) => contactId !== primaryContactId)]
+    : contactIds;
+  const primaryContactName =
+    (primaryContactId ? contactMap.get(primaryContactId)?.contacto : null) ??
+    contactNames[0] ??
+    'Sin contacto';
+  const extraCount = Math.max(
+    contactIds.length > 0 ? contactIds.length - 1 : contactNames.length - 1,
+    0
+  );
+  const label = extraCount > 0 ? `${primaryContactName} +${extraCount} más` : primaryContactName;
+  const linkedContacts = orderedContactIds.length
+    ? orderedContactIds.map((contactId, index) => {
+      const contact = contactMap.get(contactId);
+
+      return {
+        id: contactId,
+        name: contact?.contacto ?? contactNames[index] ?? contactId,
+        isPrimary: contactId === primaryContactId,
+        canOpen: Boolean(contact),
+      };
+    })
+    : contactNames.map((contactName, index) => ({
+      id: null,
+      name: contactName,
+      isPrimary: index === 0,
+      canOpen: false,
+    }));
+
+  return {
+    primaryContactId,
+    primaryContactName,
+    extraCount,
+    label,
+    fullLabel: activity.contacto || label,
+    hasPrimaryContactLink: Boolean(primaryContactId && contactMap.has(primaryContactId)),
+    linkedContacts,
+  };
+}
 
 export function ActivitiesView() {
   const { canMutate } = useAuth();
@@ -92,7 +148,9 @@ export function ActivitiesView() {
         const matchesSearch =
           actividad.empresa.toLowerCase().includes(normalizedSearch) ||
           actividad.contacto.toLowerCase().includes(normalizedSearch) ||
-          actividad.resultado.toLowerCase().includes(normalizedSearch);
+          actividad.resultado.toLowerCase().includes(normalizedSearch) ||
+          (actividad.medio ?? '').toLowerCase().includes(normalizedSearch) ||
+          (actividad.motivo ?? '').toLowerCase().includes(normalizedSearch);
 
         const matchesTipo = filterTipo === 'Todos' || actividad.tipo === filterTipo;
         const hasOpportunity = Boolean(actividad.opportunityId);
@@ -113,6 +171,23 @@ export function ActivitiesView() {
     () => new Map(opportunities.map((opportunity) => [opportunity.id, opportunity])),
     [opportunities]
   );
+  const activityMap = useMemo(
+    () => new Map(activities.map((activity) => [activity.id, activity])),
+    [activities]
+  );
+  const followUpCountByActivityId = useMemo(() => {
+    const counts = new Map<string, number>();
+
+    for (const activity of activities) {
+      if (!activity.parentActivityId) {
+        continue;
+      }
+
+      counts.set(activity.parentActivityId, (counts.get(activity.parentActivityId) ?? 0) + 1);
+    }
+
+    return counts;
+  }, [activities]);
 
   const linkedActivitiesCount = activities.filter((activity) => activity.opportunityId).length;
   const unlinkedActivitiesCount = activities.length - linkedActivitiesCount;
@@ -122,16 +197,18 @@ export function ActivitiesView() {
     filterVinculo !== 'Todas',
   ].filter(Boolean).length;
   const now = new Date();
+  const todayTimestamp = dateOnlyTimestamp(formatDateInputValue(now));
   const weekAgo = new Date(now);
   weekAgo.setDate(now.getDate() - 7);
+  const weekAgoTimestamp = dateOnlyTimestamp(formatDateInputValue(weekAgo));
 
   const actividadesSemana = activities.filter((actividad) => {
-    const fecha = new Date(actividad.fecha);
-    return fecha >= weekAgo && fecha <= now;
+    const fecha = dateOnlyTimestamp(actividad.fecha);
+    return fecha >= weekAgoTimestamp && fecha <= todayTimestamp;
   }).length;
 
   const proximasAccionesPendientes = activities.filter(
-    (actividad) => actividad.fechaProxima && new Date(actividad.fechaProxima) >= now
+    (actividad) => actividad.fechaProxima && dateOnlyTimestamp(actividad.fechaProxima) >= todayTimestamp
   ).length;
 
   const openCreateDialog = () => {
@@ -191,7 +268,7 @@ export function ActivitiesView() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2">
               <Filter className="h-4 w-4" />
-              Tipo: {filterTipo}
+              Interacción: {filterTipo}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -299,8 +376,15 @@ export function ActivitiesView() {
           ) : (
             <>
           <div className="space-y-3 md:hidden">
-            {filteredActivities.map((actividad) => (
-              <div key={actividad.id} className="rounded-2xl border p-3.5">
+            {filteredActivities.map((actividad) => {
+              const contactSummary = getActivityContactSummary(actividad, contactMap);
+              const parentActivity = actividad.parentActivityId
+                ? activityMap.get(actividad.parentActivityId)
+                : null;
+              const followUpCount = followUpCountByActivityId.get(actividad.id) ?? 0;
+
+              return (
+                <div key={actividad.id} className="rounded-2xl border p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
@@ -309,8 +393,21 @@ export function ActivitiesView() {
                         {actividad.tipo}
                       </Badge>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(actividad.fecha).toLocaleDateString('es-AR')}
+                        {formatDateOnly(actividad.fecha)}
+                        {actividad.hora ? ` · ${actividad.hora}` : ''}
                       </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {actividad.medio ? (
+                        <Badge variant="secondary" className="text-[11px]">
+                          {actividad.medio}
+                        </Badge>
+                      ) : null}
+                      {actividad.motivo ? (
+                        <Badge variant="outline" className="text-[11px]">
+                          {actividad.motivo}
+                        </Badge>
+                      ) : null}
                     </div>
                     <Link
                       to={`/actividades/${actividad.id}`}
@@ -318,21 +415,81 @@ export function ActivitiesView() {
                     >
                       {actividad.resultado}
                     </Link>
+                    {parentActivity ? (
+                      <Link
+                        to={`/actividades/${parentActivity.id}`}
+                        className="block max-w-full truncate text-xs text-muted-foreground hover:text-primary hover:underline"
+                        title={parentActivity.resultado}
+                      >
+                        Seguimiento de: {parentActivity.resultado}
+                      </Link>
+                    ) : followUpCount > 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        {followUpCount} seguimiento{followUpCount === 1 ? '' : 's'} vinculado
+                        {followUpCount === 1 ? '' : 's'}
+                      </p>
+                    ) : null}
                     <Link
                       to={`/empresas/${encodeURIComponent(actividad.empresa)}`}
                       className="block text-sm text-foreground hover:text-primary"
                     >
                       {actividad.empresa}
                     </Link>
-                    {actividad.contactId && contactMap.get(actividad.contactId) ? (
+                    {contactSummary.extraCount > 0 ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className="flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+                            title={contactSummary.fullLabel}
+                          >
+                            <span className="min-w-0 truncate">{contactSummary.primaryContactName}</span>
+                            <span className="shrink-0">+{contactSummary.extraCount} más</span>
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-64">
+                          <DropdownMenuLabel>Contactos vinculados</DropdownMenuLabel>
+                          {contactSummary.linkedContacts.map((linkedContact, index) =>
+                            linkedContact.canOpen && linkedContact.id ? (
+                              <DropdownMenuItem key={linkedContact.id} asChild>
+                                <Link to={`/contactos/${linkedContact.id}`}>
+                                  <User className="h-4 w-4" />
+                                  <span className="min-w-0 flex-1 truncate">{linkedContact.name}</span>
+                                  {linkedContact.isPrimary ? (
+                                    <span className="text-xs text-muted-foreground">Principal</span>
+                                  ) : null}
+                                </Link>
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem key={`${linkedContact.name}-${index}`} disabled>
+                                <User className="h-4 w-4" />
+                                <span className="min-w-0 flex-1 truncate">{linkedContact.name}</span>
+                              </DropdownMenuItem>
+                            )
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : contactSummary.hasPrimaryContactLink && contactSummary.primaryContactId ? (
                       <Link
-                        to={`/contactos/${actividad.contactId}`}
-                        className="block text-xs text-muted-foreground hover:text-primary"
+                        to={`/contactos/${contactSummary.primaryContactId}`}
+                        className="flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+                        title={contactSummary.fullLabel}
                       >
-                        {actividad.contacto}
+                        <span className="min-w-0 truncate">{contactSummary.primaryContactName}</span>
+                        {contactSummary.extraCount > 0 ? (
+                          <span className="shrink-0">+{contactSummary.extraCount} más</span>
+                        ) : null}
                       </Link>
                     ) : (
-                      <p className="text-xs text-muted-foreground">{actividad.contacto}</p>
+                      <p
+                        className="flex max-w-full items-center gap-1 text-xs text-muted-foreground"
+                        title={contactSummary.fullLabel}
+                      >
+                        <span className="min-w-0 truncate">{contactSummary.primaryContactName}</span>
+                        {contactSummary.extraCount > 0 ? (
+                          <span className="shrink-0">+{contactSummary.extraCount} más</span>
+                        ) : null}
+                      </p>
                     )}
                     <div className="pt-1 text-xs text-muted-foreground">
                       {actividad.opportunityId && opportunityMap.get(actividad.opportunityId) ? (
@@ -383,13 +540,14 @@ export function ActivitiesView() {
                     <p className="font-medium">{actividad.proximaAccion || 'Sin seguimiento'}</p>
                     {actividad.fechaProxima ? (
                       <p className="text-xs text-muted-foreground">
-                        {new Date(actividad.fechaProxima).toLocaleDateString('es-AR')}
+                        {formatDateOnly(actividad.fechaProxima)}
                       </p>
                     ) : null}
                   </div>
                 </div>
-              </div>
-            ))}
+                </div>
+              );
+            })}
 
           </div>
 
@@ -399,7 +557,8 @@ export function ActivitiesView() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Fecha</TableHead>
-                  <TableHead>Tipo</TableHead>
+                  <TableHead>Interacción</TableHead>
+                  <TableHead>Medio/Motivo</TableHead>
                   <TableHead>Empresa</TableHead>
                   <TableHead>Contacto</TableHead>
                   <TableHead>Resultado</TableHead>
@@ -409,12 +568,27 @@ export function ActivitiesView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredActivities.map((actividad) => (
-                  <TableRow key={actividad.id}>
+                {filteredActivities.map((actividad) => {
+                  const contactSummary = getActivityContactSummary(actividad, contactMap);
+                  const parentActivity = actividad.parentActivityId
+                    ? activityMap.get(actividad.parentActivityId)
+                    : null;
+                  const followUpCount = followUpCountByActivityId.get(actividad.id) ?? 0;
+
+                  return (
+                    <TableRow key={actividad.id}>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(actividad.fecha).toLocaleDateString('es-AR')}</span>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          <span>{formatDateOnly(actividad.fecha)}</span>
+                        </div>
+                        {actividad.hora ? (
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Clock className="h-3 w-3" />
+                            {actividad.hora}
+                          </div>
+                        ) : null}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -422,6 +596,14 @@ export function ActivitiesView() {
                         {tipoIcons[actividad.tipo]}
                         {actividad.tipo}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <p className="text-sm">{actividad.medio ?? 'Sin medio'}</p>
+                        <p className="max-w-[160px] truncate text-xs text-muted-foreground">
+                          {actividad.motivo ?? 'Sin motivo'}
+                        </p>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Link
@@ -432,18 +614,63 @@ export function ActivitiesView() {
                       </Link>
                     </TableCell>
                     <TableCell>
-                      {actividad.contactId && contactMap.get(actividad.contactId) ? (
+                      {contactSummary.extraCount > 0 ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="flex max-w-[180px] items-center gap-1.5 text-muted-foreground hover:text-primary"
+                              title={contactSummary.fullLabel}
+                            >
+                              <User className="h-3.5 w-3.5 shrink-0" />
+                              <span className="min-w-0 truncate">{contactSummary.primaryContactName}</span>
+                              <span className="shrink-0">+{contactSummary.extraCount} más</span>
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="w-64">
+                            <DropdownMenuLabel>Contactos vinculados</DropdownMenuLabel>
+                            {contactSummary.linkedContacts.map((linkedContact, index) =>
+                              linkedContact.canOpen && linkedContact.id ? (
+                                <DropdownMenuItem key={linkedContact.id} asChild>
+                                  <Link to={`/contactos/${linkedContact.id}`}>
+                                    <User className="h-4 w-4" />
+                                    <span className="min-w-0 flex-1 truncate">{linkedContact.name}</span>
+                                    {linkedContact.isPrimary ? (
+                                      <span className="text-xs text-muted-foreground">Principal</span>
+                                    ) : null}
+                                  </Link>
+                                </DropdownMenuItem>
+                              ) : (
+                                <DropdownMenuItem key={`${linkedContact.name}-${index}`} disabled>
+                                  <User className="h-4 w-4" />
+                                  <span className="min-w-0 flex-1 truncate">{linkedContact.name}</span>
+                                </DropdownMenuItem>
+                              )
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : contactSummary.hasPrimaryContactLink && contactSummary.primaryContactId ? (
                         <Link
-                          to={`/contactos/${actividad.contactId}`}
-                          className="flex items-center gap-1.5 text-primary hover:underline"
+                          to={`/contactos/${contactSummary.primaryContactId}`}
+                          className="flex max-w-[180px] items-center gap-1.5 text-primary hover:underline"
+                          title={contactSummary.fullLabel}
                         >
-                          <User className="h-3.5 w-3.5 text-muted-foreground" />
-                          {actividad.contacto}
+                          <User className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                          <span className="min-w-0 truncate">{contactSummary.primaryContactName}</span>
+                          {contactSummary.extraCount > 0 ? (
+                            <span className="shrink-0">+{contactSummary.extraCount} más</span>
+                          ) : null}
                         </Link>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                          <User className="h-3.5 w-3.5" />
-                          {actividad.contacto}
+                        <div
+                          className="flex max-w-[180px] items-center gap-1.5 text-muted-foreground"
+                          title={contactSummary.fullLabel}
+                        >
+                          <User className="h-3.5 w-3.5 shrink-0" />
+                          <span className="min-w-0 truncate">{contactSummary.primaryContactName}</span>
+                          {contactSummary.extraCount > 0 ? (
+                            <span className="shrink-0">+{contactSummary.extraCount} más</span>
+                          ) : null}
                         </div>
                       )}
                     </TableCell>
@@ -456,6 +683,20 @@ export function ActivitiesView() {
                         >
                           {actividad.resultado}
                         </Link>
+                        {parentActivity ? (
+                          <Link
+                            to={`/actividades/${parentActivity.id}`}
+                            className="block max-w-[200px] truncate text-xs text-muted-foreground hover:text-primary hover:underline"
+                            title={parentActivity.resultado}
+                          >
+                            Seguimiento de: {parentActivity.resultado}
+                          </Link>
+                        ) : followUpCount > 0 ? (
+                          <span className="block text-xs text-muted-foreground">
+                            {followUpCount} seguimiento{followUpCount === 1 ? '' : 's'} vinculado
+                            {followUpCount === 1 ? '' : 's'}
+                          </span>
+                        ) : null}
                         {actividad.opportunityId && opportunityMap.get(actividad.opportunityId) ? (
                           <Link
                             to={`/oportunidades/${actividad.opportunityId}`}
@@ -478,7 +719,7 @@ export function ActivitiesView() {
                           {actividad.fechaProxima ? (
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                               <Clock className="h-3 w-3" />
-                              {new Date(actividad.fechaProxima).toLocaleDateString('es-AR')}
+                              {formatDateOnly(actividad.fechaProxima)}
                             </div>
                           ) : null}
                         </div>
@@ -516,8 +757,9 @@ export function ActivitiesView() {
                       </DropdownMenu>
                       ) : null}
                     </TableCell>
-                  </TableRow>
-                ))}
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
             </div>
@@ -527,15 +769,17 @@ export function ActivitiesView() {
         </CardContent>
       </Card>
 
-      <ActivityFormDialog
-        open={canMutate && dialogOpen}
-        activity={editingActivity}
-        companies={companies}
-        contacts={contacts}
-        opportunities={opportunities}
-        onOpenChange={setDialogOpen}
-        onSave={upsertActivity}
-      />
+      {canMutate && dialogOpen ? (
+        <ActivityFormDialog
+          open={dialogOpen}
+          activity={editingActivity}
+          companies={companies}
+          contacts={contacts}
+          opportunities={opportunities}
+          onOpenChange={setDialogOpen}
+          onSave={upsertActivity}
+        />
+      ) : null}
     </div>
   );
 }

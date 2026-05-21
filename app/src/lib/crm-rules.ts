@@ -1,20 +1,17 @@
 import type { Contacto, EstadoRelacion, EtapaComercial, Oportunidad, TipoCuenta } from '@/types/crm';
 
 function inferEstadoRelacion(contact: Pick<Contacto, 'ultimoContacto' | 'etapaComercial' | 'estadoRelacion'>): EstadoRelacion {
-  if (!contact.ultimoContacto) return 'Sin gestionar';
-  if (contact.etapaComercial === 'Sin contactar') return 'Sin gestionar';
+  if (contact.etapaComercial === 'Sin contacto') return 'Sin gestionar';
   return contact.estadoRelacion;
 }
 
-function inferTipoCuentaFromEtapa(etapa: EtapaComercial, current: TipoCuenta): TipoCuenta {
-  if (etapa === 'Ganado') return 'Cliente';
+function inferTipoCuentaFromEtapa(_etapa: EtapaComercial, current: TipoCuenta): TipoCuenta {
   return current;
 }
 
 function inferEstadoRelacionFromTipoYEtapa(tipoCuenta: TipoCuenta, etapa: EtapaComercial, current: EstadoRelacion): EstadoRelacion {
-  if (etapa === 'Ganado') return 'Activo';
-  if (etapa === 'Sin contactar') return 'Sin gestionar';
-  if (tipoCuenta === 'Prospecto' && current === 'Activo') return 'En prospección';
+  if (etapa === 'Sin contacto') return 'Sin gestionar';
+  if (tipoCuenta === 'Prospecto' && current === 'Activo') return 'En desarrollo';
   if (tipoCuenta === 'Cliente' && current === 'Sin gestionar') return 'Activo';
   if (tipoCuenta === 'Excliente' && current === 'Activo') return 'Dormido';
   return current;
@@ -35,6 +32,7 @@ export function normalizeBusinessRules(contact: Contacto): Contacto {
     estado: contact.etapaComercial,
     ultimaActividad: ultimoContacto,
     esClienteHistorico: tipoCuenta !== 'Prospecto',
+    provincia: contact.provincia ?? '',
     segmento: contact.industria,
     ciudad: contact.zona,
     lineaSolucion: contact.solucionPrioritaria,
@@ -46,8 +44,8 @@ export function getContactWarnings(contact: Contacto): string[] {
   if (!contact.ultimoContacto) warnings.push('Sin último contacto');
   if (!contact.proximaAccion?.trim()) warnings.push('Sin próxima acción');
   if (!contact.fechaProximaAccion) warnings.push('Sin fecha próxima acción');
-  if (contact.etapaComercial === 'Sin contactar' && contact.estadoRelacion === 'Activo') warnings.push('Etapa y relación inconsistentes');
-  if (contact.tipoCuenta === 'Prospecto' && contact.estadoRelacion === 'Activo') warnings.push('Prospecto marcado como activo');
+  if (contact.etapaComercial === 'Sin contacto' && contact.estadoRelacion === 'Activo') warnings.push('Etapa y relación inconsistentes');
+  if (contact.tipoCuenta === 'Prospecto' && contact.estadoRelacion === 'Activo') warnings.push('Potenciales marcados como activos');
   if (contact.tipoCuenta === 'Cliente' && contact.estadoRelacion === 'Sin gestionar') warnings.push('Cliente sin gestionar');
   if (contact.fechaProximaAccion) {
     const days = Math.ceil((new Date(`${contact.fechaProximaAccion}T00:00:00`).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));

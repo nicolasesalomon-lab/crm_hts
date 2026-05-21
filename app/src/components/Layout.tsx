@@ -4,21 +4,21 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { getRoleLabel, useAuth } from '@/lib/auth';
 import type { AppTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { adminRoutes, getRouteByPath, primaryRoutes } from '@/lib/navigation';
 import {
   ArrowUpRight,
-  Building2,
   ChevronLeft,
   ChevronRight,
+  Factory,
   LogOut,
   Menu,
   MoonStar,
   SunMedium,
-  Zap,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -36,21 +36,21 @@ const themeOptions: Array<{
 }> = [
   {
     id: 'light',
-    label: 'Claro',
+    label: 'HTS claro',
     icon: SunMedium,
-    previewClassName: 'from-stone-200 via-amber-50 to-slate-200',
+    previewClassName: 'from-white via-sky-100 to-[#00619D]',
   },
   {
     id: 'dark',
-    label: 'Dark',
+    label: 'Noche técnica',
     icon: MoonStar,
-    previewClassName: 'from-slate-950 via-slate-800 to-amber-500',
+    previewClassName: 'from-[#003657] via-[#00619D] to-[#489ED3]',
   },
   {
     id: 'cyberpunk',
-    label: 'Cyberpunk',
-    icon: Zap,
-    previewClassName: 'from-cyan-400 via-fuchsia-500 to-violet-950',
+    label: 'Planta',
+    icon: Factory,
+    previewClassName: 'from-[#003657] via-[#61CE70] to-[#A9C9DD]',
   },
 ];
 
@@ -60,7 +60,7 @@ function ThemeSelector({ collapsed = false }: { collapsed?: boolean }) {
 
   if (collapsed) {
     return (
-      <div className="mt-4 space-y-2">
+      <div className="mt-3 space-y-1.5">
         {themeOptions.map((option) => {
           const Icon = option.icon;
           const isActive = activeTheme === option.id;
@@ -74,7 +74,7 @@ function ThemeSelector({ collapsed = false }: { collapsed?: boolean }) {
               aria-pressed={isActive}
               onClick={() => setTheme(option.id)}
               className={cn(
-                'flex h-10 w-full items-center justify-center rounded-xl border transition-all',
+                'flex h-8 w-full items-center justify-center rounded-lg border transition-all',
                 isActive
                   ? 'border-sidebar-primary/50 bg-sidebar-primary text-sidebar-primary-foreground shadow-sm'
                   : 'border-sidebar-border/60 bg-sidebar-accent/40 text-sidebar-foreground/70 hover:border-sidebar-primary/30 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'
@@ -148,23 +148,29 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
   const { user, logout, isAdmin, isReadOnly } = useAuth();
 
   return (
-    <div className="flex h-full min-h-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-      <div className={cn('border-b border-sidebar-border', collapsed ? 'px-3 pb-3 pt-3.5' : 'px-4 pb-3.5 pt-4 sm:px-5')}>
+    <div className="hts-sidebar flex h-full min-h-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div className={cn('border-b border-sidebar-border', collapsed ? 'px-1.5 pb-2 pt-2' : 'px-3 pb-3 pt-3.5 sm:px-4')}>
         <div
           className={cn(
-            'border border-sidebar-border/80 bg-sidebar-accent/45 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.45)]',
-            collapsed ? 'rounded-2xl p-3' : 'rounded-[1.65rem] p-3.5'
+            'border border-sidebar-border/80 bg-sidebar-accent/40 shadow-[0_18px_42px_-30px_rgba(0,0,0,0.55)]',
+            collapsed ? 'rounded-xl p-1.5' : 'rounded-[1.45rem] p-3'
           )}
         >
           <div className={cn('flex items-start gap-3', collapsed ? 'justify-center' : 'justify-between')}>
-              <div className={cn('flex items-center gap-3', collapsed && 'justify-center')}>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sidebar-primary/25 bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
-                <Building2 className="h-5 w-5" />
+            <div className={cn('flex items-center gap-3', collapsed && 'justify-center')}>
+              <div
+                className={cn(
+                  'hts-logo-tile flex items-center justify-center rounded-xl px-2',
+                  collapsed ? 'h-9 w-9 rounded-lg px-1' : 'h-11 w-[4.8rem]'
+                )}
+              >
+                <img src="/brand/logo-hts.webp" alt="HTS" className={cn('relative z-10 w-full object-contain', collapsed ? 'h-5' : 'h-7')} />
               </div>
               {!collapsed ? (
                 <div>
-                  <p className="crm-kicker text-sidebar-foreground/50">HTS</p>
-                  <h1 className="font-display text-xl font-semibold leading-tight">CRM HTS</h1>
+                  <p className="crm-kicker text-sidebar-foreground/55">CRM comercial</p>
+                  <h1 className="font-display text-xl font-semibold leading-tight">HTS</h1>
+                  <p className="text-xs text-sidebar-foreground/62">Tecnología industrial</p>
                 </div>
               ) : null}
             </div>
@@ -186,7 +192,7 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="mt-3 flex h-9 w-full items-center justify-center rounded-xl border border-sidebar-border/70 bg-sidebar/70 text-sidebar-foreground/72 transition-colors hover:border-sidebar-primary/30 hover:text-sidebar-foreground"
+              className="mt-1.5 flex h-8 w-full items-center justify-center rounded-lg border border-sidebar-border/70 bg-sidebar/70 text-sidebar-foreground/72 transition-colors hover:border-sidebar-primary/30 hover:text-sidebar-foreground"
               title="Expandir barra"
               aria-label="Expandir barra lateral"
             >
@@ -196,11 +202,11 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
         </div>
       </div>
 
-      <div className={cn('min-h-0 flex-1 overflow-y-auto py-3.5', collapsed ? 'px-2.5' : 'px-3')}>
-        <div className="space-y-5">
+      <div className={cn('hts-sidebar-scroll min-h-0 flex-1 overflow-y-auto', collapsed ? 'px-1.5 py-2' : 'px-2.5 py-3')}>
+        <div className={cn(collapsed ? 'space-y-3' : 'space-y-5')}>
           <div>
-            {!collapsed ? <p className="crm-kicker px-2 text-sidebar-foreground/50">Navegación</p> : null}
-            <nav className={cn(!collapsed ? 'mt-3 space-y-1.5' : 'space-y-2')}>
+            {!collapsed ? <p className="crm-kicker px-2 text-sidebar-foreground/55">Operación comercial</p> : null}
+            <nav className={cn(!collapsed ? 'mt-3 space-y-1.5' : 'space-y-1')}>
               {primaryRoutes.map((item) => {
                 const Icon = item.icon;
                 const isActive = getRouteByPath(pathname).id === item.id;
@@ -214,14 +220,14 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
                     className={cn(
                       'group flex w-full items-center border text-sm font-medium transition-all duration-200',
                       collapsed
-                        ? 'justify-center rounded-2xl px-2 py-3'
+                        ? 'justify-center rounded-lg px-1 py-2'
                         : 'gap-3 rounded-2xl px-3 py-2.5',
                       isActive
-                        ? 'border-sidebar-primary/35 bg-sidebar-primary/95 text-sidebar-primary-foreground shadow-[0_14px_30px_-22px_rgba(0,0,0,0.6)]'
-                        : 'border-sidebar-border/10 text-sidebar-foreground/78 hover:border-sidebar-border/80 hover:bg-sidebar-accent/80 hover:text-sidebar-foreground'
+                        ? 'border-sidebar-primary/45 bg-sidebar-primary/95 text-sidebar-primary-foreground shadow-[0_14px_32px_-22px_rgba(72,158,211,0.72)]'
+                        : 'border-sidebar-border/10 text-sidebar-foreground/78 hover:border-sidebar-primary/35 hover:bg-sidebar-accent/82 hover:text-sidebar-foreground'
                     )}
                   >
-                    <Icon className="h-5 w-5 shrink-0" />
+                    <Icon className={cn('shrink-0', collapsed ? 'h-4 w-4' : 'h-5 w-5')} />
                     {!collapsed ? <span className="flex-1">{item.label}</span> : null}
                     {!collapsed ? (
                       <ArrowUpRight
@@ -242,7 +248,7 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
               {!collapsed ? (
                 <p className="crm-kicker px-2 text-sidebar-foreground/50">Administración</p>
               ) : null}
-              <nav className={cn(!collapsed ? 'mt-3 space-y-1.5' : 'space-y-2')}>
+              <nav className={cn(!collapsed ? 'mt-3 space-y-1.5' : 'space-y-1')}>
                 {adminRoutes.map((item) => {
                   const Icon = item.icon;
                   const isActive = getRouteByPath(pathname).id === item.id;
@@ -256,14 +262,14 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
                       className={cn(
                         'flex w-full items-center border text-sm font-medium transition-all duration-200',
                         collapsed
-                          ? 'justify-center rounded-2xl px-2 py-3'
+                          ? 'justify-center rounded-lg px-1 py-2'
                           : 'gap-3 rounded-2xl px-3 py-2.5',
                         isActive
-                          ? 'border-sidebar-primary/25 bg-sidebar text-sidebar-foreground shadow-[0_14px_30px_-24px_rgba(0,0,0,0.58)]'
-                          : 'border-sidebar-border/25 text-sidebar-foreground/72 hover:border-sidebar-border/80 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'
-                      )}
-                    >
-                      <Icon className="h-5 w-5 shrink-0" />
+                          ? 'border-sidebar-primary/35 bg-sidebar text-sidebar-foreground shadow-[0_14px_30px_-24px_rgba(0,0,0,0.58)]'
+                          : 'border-sidebar-border/25 text-sidebar-foreground/72 hover:border-sidebar-primary/35 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'
+                        )}
+                      >
+                      <Icon className={cn('shrink-0', collapsed ? 'h-4 w-4' : 'h-5 w-5')} />
                       {!collapsed ? <span>{item.label}</span> : null}
                     </NavLink>
                   );
@@ -276,15 +282,15 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
         </div>
       </div>
 
-      <div className={cn('border-t border-sidebar-border', collapsed ? 'p-2.5' : 'p-3')}>
+      <div className={cn('border-t border-sidebar-border', collapsed ? 'p-1.5' : 'p-2.5')}>
         <div
           className={cn(
             'border border-sidebar-border/80 bg-sidebar-accent/45',
-            collapsed ? 'rounded-2xl p-2.5' : 'rounded-[1.4rem] p-3'
+            collapsed ? 'rounded-xl p-1.5' : 'rounded-[1.25rem] p-3'
           )}
         >
           <div className={cn('flex items-center', collapsed ? 'justify-center' : 'gap-3')}>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sidebar-primary font-medium text-sidebar-primary-foreground">
+            <div className={cn('flex items-center justify-center bg-sidebar-primary font-medium text-sidebar-primary-foreground', collapsed ? 'h-8 w-8 rounded-lg text-sm' : 'h-10 w-10 rounded-xl')}>
               {user?.fullName?.slice(0, 1).toUpperCase() ?? 'U'}
             </div>
             {!collapsed ? (
@@ -300,7 +306,7 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
             ) : null}
           </div>
 
-          {!collapsed ? <Separator className="my-2.5 bg-sidebar-border" /> : <div className="h-2" />}
+          {!collapsed ? <Separator className="my-2.5 bg-sidebar-border" /> : <div className="h-1.5" />}
 
           <Button
             variant="outline"
@@ -308,7 +314,7 @@ function Sidebar({ pathname, collapsed = false, onToggleCollapse, onNavigate }: 
             aria-label="Cerrar sesión"
             className={cn(
               'border-sidebar-border bg-sidebar text-sidebar-foreground hover:bg-sidebar-accent',
-              collapsed ? 'h-10 w-full rounded-xl px-0' : 'w-full gap-2 rounded-xl'
+              collapsed ? 'h-8 w-full rounded-lg px-0' : 'w-full gap-2 rounded-xl'
             )}
             onClick={logout}
           >
@@ -332,28 +338,44 @@ function Header({ onOpenMobileMenu }: HeaderProps) {
 
   return (
     <header className="crm-header-shell sticky top-0 z-20 border-b border-border/60 bg-background/84 shadow-[0_10px_32px_-28px_hsl(var(--foreground)/0.55)] backdrop-blur-xl">
-      <div className="flex min-h-14 items-center gap-3 px-3 py-2.5 sm:min-h-16 sm:px-4">
+      <div className="flex min-h-14 items-center gap-2.5 px-2.5 py-2 sm:min-h-16 sm:gap-3 sm:px-4 sm:py-2.5">
         <SheetTrigger asChild className="lg:hidden">
           <Button variant="ghost" size="icon" onClick={onOpenMobileMenu} className="rounded-2xl" aria-label="Abrir menú de navegación">
             <Menu className="h-5 w-5" />
           </Button>
         </SheetTrigger>
 
+        <div className="hidden h-10 w-[4.6rem] items-center justify-center rounded-xl border border-border/70 bg-white px-2 shadow-sm sm:flex">
+          <img src="/brand/logo-hts.webp" alt="HTS" className="h-6 w-full object-contain" />
+        </div>
+
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground sm:text-[10px]">
-            <span>CRM HTS</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[8px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:text-[10px] sm:tracking-[0.22em]">
+            <span className="truncate">High Tech Solutions</span>
             <span>·</span>
             <span>{currentRoute.shortcut}</span>
           </div>
-          <h2 className="font-display text-[1.9rem] font-semibold leading-none sm:text-[1.75rem]">
+          <h2 className="truncate font-display text-xl font-semibold leading-tight sm:text-[1.75rem] sm:leading-none">
             {currentRoute.title}
           </h2>
         </div>
 
-        {user ? <Badge variant="outline" className="hidden rounded-full px-3 py-1 xl:inline-flex">{getRoleLabel(user.role)}</Badge> : null}
+        {user ? <NotificationBell /> : null}
+        {user ? (
+          <div className="hidden items-center gap-2 xl:flex">
+            {user.department ? (
+              <Badge variant="secondary" className="rounded-full px-3 py-1">
+                {user.department.name}
+              </Badge>
+            ) : null}
+            <Badge variant="outline" className="rounded-full px-3 py-1">
+              {getRoleLabel(user.role)}
+            </Badge>
+          </div>
+        ) : null}
       </div>
 
-      <div className="border-t border-border/60 bg-card/35 px-3 py-2 sm:px-4">
+      <div className="hidden border-t border-border/60 bg-card/35 px-3 py-2 sm:px-4 md:block">
         <div className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
           <nav className="flex min-w-max gap-1.5 sm:min-w-0 sm:flex-wrap">
             {primaryRoutes.map((route) => {
@@ -424,11 +446,11 @@ export function Layout() {
 
   return (
     <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-      <div className="crm-shell flex h-screen overflow-hidden bg-background">
+      <div className="crm-shell flex h-dvh min-h-0 overflow-hidden bg-background">
         <div
           className={cn(
             'sticky top-0 hidden h-screen flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-out lg:block',
-            sidebarCollapsed ? 'w-24' : 'w-72'
+            sidebarCollapsed ? 'w-[4.25rem]' : 'w-64'
           )}
         >
           <Sidebar
@@ -438,15 +460,16 @@ export function Layout() {
           />
         </div>
 
-        <SheetContent side="left" className="w-[88vw] max-w-sm p-0 lg:hidden sm:w-80">
+        <SheetContent side="left" className="w-[min(92vw,22rem)] max-w-sm p-0 lg:hidden sm:w-80">
+          <SheetTitle className="sr-only">Navegación principal</SheetTitle>
           <Sidebar pathname={location.pathname} onNavigate={() => setMobileMenuOpen(false)} />
         </SheetContent>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-          <main className="flex-1 overflow-y-auto p-2.5 sm:p-4">
+          <main className="min-h-0 flex-1 overflow-y-auto p-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-4">
             <div className="mx-auto max-w-[1480px]">
-              <Outlet />
+              <Outlet key={location.pathname} />
             </div>
           </main>
         </div>

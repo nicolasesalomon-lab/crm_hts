@@ -1,63 +1,99 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginView } from '@/components/auth/LoginView';
 import { Layout } from '@/components/Layout';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/lib/auth';
 import { isPasswordResetEnabled } from '@/lib/features';
+import { lazyWithReload } from '@/lib/lazy-with-reload';
 import './App.css';
 
-const DashboardView = lazy(() =>
+const DashboardView = lazyWithReload(() =>
   import('@/components/dashboard/DashboardView').then((module) => ({ default: module.DashboardView }))
 );
-const ContactKanbanView = lazy(() =>
-  import('@/components/crm/ContactKanbanView').then((module) => ({ default: module.ContactKanbanView }))
-);
-const ContactsView = lazy(() =>
+const ContactsView = lazyWithReload(() =>
   import('@/components/contacts/ContactsView').then((module) => ({ default: module.ContactsView }))
 );
-const ContactDetailView = lazy(() =>
+const ContactDetailView = lazyWithReload(() =>
   import('@/components/contacts/ContactDetailView').then((module) => ({
     default: module.ContactDetailView,
   }))
 );
-const CompanyDetailView = lazy(() =>
+const CompanyDetailView = lazyWithReload(() =>
   import('@/components/contacts/CompanyDetailView').then((module) => ({
     default: module.CompanyDetailView,
   }))
 );
-const OpportunityDetailView = lazy(() =>
+const OpportunityDetailView = lazyWithReload(() =>
   import('@/components/pipeline/OpportunityDetailView').then((module) => ({
     default: module.OpportunityDetailView,
   }))
 );
-const PipelineView = lazy(() =>
+const PipelineView = lazyWithReload(() =>
   import('@/components/pipeline/PipelineView').then((module) => ({ default: module.PipelineView }))
 );
-const ActivitiesView = lazy(() =>
+const ProjectsView = lazyWithReload(() =>
+  import('@/components/projects/ProjectsView').then((module) => ({ default: module.ProjectsView }))
+);
+const ProjectDetailView = lazyWithReload(() =>
+  import('@/components/projects/ProjectDetailView').then((module) => ({
+    default: module.ProjectDetailView,
+  }))
+);
+const InternalTasksView = lazyWithReload(() =>
+  import('@/components/internal-tasks/InternalTasksView').then((module) => ({
+    default: module.InternalTasksView,
+  }))
+);
+const InternalTaskDetailView = lazyWithReload(() =>
+  import('@/components/internal-tasks/InternalTaskDetailView').then((module) => ({
+    default: module.InternalTaskDetailView,
+  }))
+);
+const NotificationsView = lazyWithReload(() =>
+  import('@/components/notifications/NotificationsView').then((module) => ({
+    default: module.NotificationsView,
+  }))
+);
+const OperationalReportsView = lazyWithReload(() =>
+  import('@/components/reports/OperationalReportsView').then((module) => ({
+    default: module.OperationalReportsView,
+  }))
+);
+const SalesProjectionView = lazyWithReload(() =>
+  import('@/components/forecasts/SalesProjectionView').then((module) => ({
+    default: module.SalesProjectionView,
+  }))
+);
+const ActivitiesView = lazyWithReload(() =>
   import('@/components/activities/ActivitiesView').then((module) => ({ default: module.ActivitiesView }))
 );
-const ActivityDetailView = lazy(() =>
+const ActivityDetailView = lazyWithReload(() =>
   import('@/components/activities/ActivityDetailView').then((module) => ({
     default: module.ActivityDetailView,
   }))
 );
-const UsersAdminView = lazy(() =>
+const UsersAdminView = lazyWithReload(() =>
   import('@/components/admin/UsersAdminView').then((module) => ({
     default: module.UsersAdminView,
   }))
 );
-const AuditAdminView = lazy(() =>
+const AuditAdminView = lazyWithReload(() =>
   import('@/components/admin/AuditAdminView').then((module) => ({
     default: module.AuditAdminView,
   }))
 );
-const AdminDashboardView = lazy(() =>
+const SettingsAdminView = lazyWithReload(() =>
+  import('@/components/admin/SettingsAdminView').then((module) => ({
+    default: module.SettingsAdminView,
+  }))
+);
+const AdminDashboardView = lazyWithReload(() =>
   import('@/components/admin/DashboardView').then((module) => ({
     default: module.AdminDashboardView,
   }))
 );
-const PasswordResetView = lazy(() =>
+const PasswordResetView = lazyWithReload(() =>
   import('@/components/auth/PasswordResetView').then((module) => ({
     default: module.PasswordResetView,
   }))
@@ -153,12 +189,19 @@ function App() {
         >
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardView />} />
-          <Route path="/crm/contactos" element={<ContactKanbanView />} />
+          <Route path="/crm/contactos" element={<Navigate to="/contactos" replace />} />
           <Route path="/contactos" element={<ContactsView />} />
           <Route path="/empresas/:companyName" element={<CompanyDetailView />} />
           <Route path="/contactos/:contactId" element={<ContactDetailView />} />
           <Route path="/pipeline" element={<PipelineView />} />
           <Route path="/oportunidades/:opportunityId" element={<OpportunityDetailView />} />
+          <Route path="/proyectos" element={<ProjectsView />} />
+          <Route path="/proyectos/:projectId" element={<ProjectDetailView />} />
+          <Route path="/solicitudes" element={<InternalTasksView />} />
+          <Route path="/solicitudes/:taskId" element={<InternalTaskDetailView />} />
+          <Route path="/alertas" element={<NotificationsView />} />
+          <Route path="/reportes" element={<OperationalReportsView />} />
+          <Route path="/proyeccion" element={<SalesProjectionView />} />
           <Route path="/actividades" element={<ActivitiesView />} />
           <Route path="/actividades/:activityId" element={<ActivityDetailView />} />
           <Route
@@ -174,6 +217,14 @@ function App() {
             element={
               <RequireAdmin>
                 <UsersAdminView />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/ajustes"
+            element={
+              <RequireAdmin>
+                <SettingsAdminView />
               </RequireAdmin>
             }
           />

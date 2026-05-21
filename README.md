@@ -16,6 +16,7 @@ El proyecto vive en un monorepo simple con `app/` y `api/`. El frontend está co
 - Store frontend sincronizado con la API en `app/src/lib/crm-store.tsx`.
 - API propia en `api/` con login email+contraseña, RBAC y CRUD base de empresas, contactos, oportunidades y actividades.
 - Recuperación de contraseña con tokens de un solo uso y envío SMTP opcional.
+- Mailing SMTP para notificar a usuarios cuando se les asigna una solicitud interna.
 - Importador inicial de contactos desde Excel/CSV/TSV para altas masivas.
 
 ## Estructura del repositorio
@@ -77,13 +78,17 @@ npm run lint     # lint del proyecto
 - `app/src/lib/search-params.ts`: helpers para leer y escribir estado de UI en la URL.
 - `app/src/data/crmData.ts`: datos mock heredados y configuraciones visuales reutilizadas.
 
-## Password Reset y SMTP
+## Mailing y SMTP
 
-El backend expone:
+El backend usa la misma configuración SMTP para recuperación de contraseña y avisos de asignación de solicitudes internas.
+
+Password reset expone:
 
 - `POST /api/auth/password-reset/request`
 - `GET /api/auth/password-reset/validate?token=...`
 - `POST /api/auth/password-reset/confirm`
+
+Las solicitudes internas envían correo cuando se crean o reasignan a un usuario/área. Si se asignan a un área, se notifica a cada usuario activo de esa área con rol operativo o administrador.
 
 Variables SMTP disponibles en `api/.env.example`:
 
@@ -97,7 +102,7 @@ Variables SMTP disponibles en `api/.env.example`:
 - `SMTP_FROM_EMAIL`
 - `SMTP_FROM_NAME`
 
-Hoy `api/.env` no trae esas variables completas, así que dejé el template listo para que Nicolás lo complete. Mientras SMTP no esté configurado, en desarrollo el backend devuelve un `resetUrl` usable para cerrar el flujo sin mail real.
+Hoy `api/.env` no trae esas variables completas, así que dejé el template listo para que Nicolás lo complete. Mientras SMTP no esté configurado, en desarrollo el backend devuelve un `resetUrl` usable para cerrar el flujo de recuperación sin mail real y omite el envío de avisos de tareas.
 
 ## Importación de contactos
 
@@ -125,7 +130,7 @@ Reglas actuales:
 - crea o actualiza empresas
 - crea o actualiza contactos
 - deduplica por `empresa + email`, o por `empresa + nombre completo` si no hay email
-- los contactos ingresan como `PROSPECTO`
+- los contactos ingresan en la etapa inicial visible como `Potenciales`
 
 ## Limitaciones conocidas
 
@@ -136,4 +141,7 @@ Reglas actuales:
 ## Documentación adicional
 
 - `docs/arquitectura.md`: descripción técnica de módulos, flujo de datos y puntos de extensión.
+- `docs/plan-integral-crm.md`: plan funcional y técnico del CRM centrado en oportunidades.
+- `docs/reglas-operativas-crm.md`: reglas de operación para oportunidades, proyectos, actividades, solicitudes, alertas y proyección.
+- `docs/checklist-operacion-produccion.md`: checklist de validación, variables críticas y pendientes de negocio antes de producción.
 - `app/README.md`: guía técnica específica del frontend.

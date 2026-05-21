@@ -10,13 +10,17 @@ import {
 } from 'react'
 import { getApiUrl } from '@/lib/api-base'
 
-export type UserRole = 'ADMIN' | 'USER' | 'READ_ONLY'
+export type UserRole = 'ADMIN' | 'USER' | 'BRANCH_MANAGER' | 'READ_ONLY'
 
 export interface AuthUser {
   id: string
   email: string
   fullName: string
   role: UserRole
+  departmentId?: string | null
+  department?: { id: string; key: string; name: string } | null
+  branchId?: string | null
+  branch?: { id: string; key: string; name: string } | null
 }
 
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
@@ -193,6 +197,8 @@ export function getRoleLabel(role: UserRole) {
   switch (role) {
     case 'ADMIN':
       return 'Admin'
+    case 'BRANCH_MANAGER':
+      return 'Gerente de sucursal'
     case 'READ_ONLY':
       return 'Solo lectura'
     default:

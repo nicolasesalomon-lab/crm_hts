@@ -16,6 +16,15 @@ interface SendMailInput {
   html: string
 }
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
 function createError(prefix: string, response: { code: number; message: string }) {
   return new Error(`${prefix}: ${response.code} ${response.message}`)
 }
@@ -273,6 +282,73 @@ export function renderPasswordResetEmail(input: {
 
   return {
     subject: 'CRM HTS | Restablecer contraseña',
+    text,
+    html,
+  }
+}
+
+export function renderTaskAssignmentEmail(input: {
+  recipientName: string
+  taskTitle: string
+  taskUrl: string
+  companyName: string
+  requesterName?: string | null
+  assigneeLabel?: string | null
+  neededBy?: string | Date | null
+  priority?: string | null
+  description?: string | null
+}) {
+  const neededByLabel = input.neededBy
+    ? new Date(input.neededBy).toLocaleString('es-AR')
+    : 'Sin fecha de necesidad'
+  const requesterLabel = input.requesterName || 'CRM HTS'
+  const assigneeLabel = input.assigneeLabel || 'Sin asignación específica'
+  const priorityLabel = input.priority || 'MEDIA'
+  const descriptionText = input.description?.trim()
+  const text = [
+    `Hola ${input.recipientName},`,
+    '',
+    'Tenés una nueva solicitud interna asignada en el CRM HTS.',
+    '',
+    `Solicitud: ${input.taskTitle}`,
+    `Empresa: ${input.companyName}`,
+    `Solicitante: ${requesterLabel}`,
+    `Asignación: ${assigneeLabel}`,
+    `Prioridad: ${priorityLabel}`,
+    `Fecha de necesidad: ${neededByLabel}`,
+    ...(descriptionText ? ['', `Detalle: ${descriptionText}`] : []),
+    '',
+    `Abrir solicitud: ${input.taskUrl}`,
+  ].join('\n')
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;background:#f5f7fb;padding:32px;color:#0f172a">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px">
+        <div style="display:inline-block;padding:10px 14px;border-radius:999px;background:#0f172a;color:#ffffff;font-weight:700;letter-spacing:.08em;font-size:12px">CRM HTS</div>
+        <h1 style="margin:24px 0 12px;font-size:24px;line-height:1.2">Nueva solicitud interna asignada</h1>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.6">Hola ${escapeHtml(input.recipientName)}, tenés una nueva tarea para revisar.</p>
+        <div style="border:1px solid #e2e8f0;border-radius:14px;padding:18px;background:#f8fafc">
+          <p style="margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#64748b">Solicitud</p>
+          <h2 style="margin:0 0 16px;font-size:20px;line-height:1.25">${escapeHtml(input.taskTitle)}</h2>
+          <p style="margin:0 0 8px;font-size:14px;line-height:1.6"><strong>Empresa:</strong> ${escapeHtml(input.companyName)}</p>
+          <p style="margin:0 0 8px;font-size:14px;line-height:1.6"><strong>Solicitante:</strong> ${escapeHtml(requesterLabel)}</p>
+          <p style="margin:0 0 8px;font-size:14px;line-height:1.6"><strong>Asignación:</strong> ${escapeHtml(assigneeLabel)}</p>
+          <p style="margin:0 0 8px;font-size:14px;line-height:1.6"><strong>Prioridad:</strong> ${escapeHtml(priorityLabel)}</p>
+          <p style="margin:0;font-size:14px;line-height:1.6"><strong>Fecha de necesidad:</strong> ${escapeHtml(neededByLabel)}</p>
+        </div>
+        ${
+          descriptionText
+            ? `<p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#334155">${escapeHtml(descriptionText)}</p>`
+            : ''
+        }
+        <a href="${escapeHtml(input.taskUrl)}" style="display:inline-block;margin-top:24px;padding:14px 20px;border-radius:12px;background:#0f172a;color:#ffffff;text-decoration:none;font-weight:700">Abrir solicitud</a>
+        <p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#64748b;word-break:break-all">${escapeHtml(input.taskUrl)}</p>
+      </div>
+    </div>
+  `.trim()
+
+  return {
+    subject: `CRM HTS | Nueva solicitud interna: ${input.taskTitle}`,
     text,
     html,
   }

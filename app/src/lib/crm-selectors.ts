@@ -1,6 +1,9 @@
+import { ETAPAS_CIERRE } from '@/types/crm';
 import type { Actividad, Contacto, Empresa, MetricasCRM, Oportunidad, PipelineItem } from '@/types/crm';
+import { dateOnlyTimestamp } from '@/lib/date-utils';
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24;
+const CLOSED_OPPORTUNITY_STAGES = new Set<string>(ETAPAS_CIERRE);
 function parseDate(value: string | null) { return value ? new Date(`${value}T00:00:00`) : null; }
 function getDaysUntil(date: string | null, now = new Date()) { const parsedDate = parseDate(date); if (!parsedDate) return 0; return Math.ceil((parsedDate.getTime() - now.getTime()) / DAY_IN_MS); }
 function getDaysSince(date: string | null, now = new Date()) { const parsedDate = parseDate(date); if (!parsedDate) return 0; return Math.max(0, Math.ceil((now.getTime() - parsedDate.getTime()) / DAY_IN_MS)); }
@@ -14,6 +17,7 @@ export function normalizeContact(contact: Contacto, now = new Date()): Contacto 
     ultimaActividad: contact.ultimaActividad || contact.ultimoContacto || null,
     montoPonderado: Math.round(contact.valorPotencial * (contact.probabilidad / 100)),
     diasSinContacto: getDaysSince(ultimo, now),
+    provincia: contact.provincia ?? '',
     segmento: contact.industria,
     ciudad: contact.zona,
     lineaSolucion: contact.solucionPrioritaria,
@@ -31,9 +35,13 @@ export function normalizeOpportunity(opportunity: Oportunidad): Oportunidad {
   };
 }
 
-export function buildPipelineData(opportunities: Oportunidad[], now = new Date()): PipelineItem[] {
+export function buildPipelineData(
+  opportunities: Oportunidad[],
+  now = new Date(),
+  options: { includeClosed?: boolean } = {}
+): PipelineItem[] {
   return opportunities
-    .filter((o) => o.etapaComercial !== 'Ganado' && o.etapaComercial !== 'Perdido')
+    .filter((o) => options.includeClosed || !CLOSED_OPPORTUNITY_STAGES.has(o.etapaComercial))
     .map((o) => ({
       id: o.id,
       contactId: o.contactId,
@@ -57,12 +65,12 @@ export function buildPipelineData(opportunities: Oportunidad[], now = new Date()
 
 export function buildMetricasData(contacts: Contacto[], opportunities: Oportunidad[], pipeline: PipelineItem[]): MetricasCRM {
   const leadsTotales = contacts.length;
-  const oportunidadesAbiertas = opportunities.filter((o) => o.etapaComercial !== 'Ganado' && o.etapaComercial !== 'Perdido').length;
+  const oportunidadesAbiertas = opportunities.filter((o) => !CLOSED_OPPORTUNITY_STAGES.has(o.etapaComercial)).length;
   const leadsConOportunidad = new Set(opportunities.map((o) => o.contactId)).size;
   const leadsSinOportunidad = Math.max(0, leadsTotales - leadsConOportunidad);
-  const leadsActivos = new Set(opportunities.filter((o) => o.etapaComercial !== 'Ganado' && o.etapaComercial !== 'Perdido').map((o) => o.contactId)).size;
-  const oportunidadesGanadas = opportunities.filter((o) => o.etapaComercial === 'Ganado').length;
-  const oportunidadesPerdidas = opportunities.filter((o) => o.etapaComercial === 'Perdido').length;
+  const leadsActivos = new Set(opportunities.filter((o) => !CLOSED_OPPORTUNITY_STAGES.has(o.etapaComercial)).map((o) => o.contactId)).size;
+  const oportunidadesGanadas = 0;
+  const oportunidadesPerdidas = opportunities.filter((o) => Boolean(o.lostAt)).length;
   const oportunidadesCerradas = oportunidadesGanadas + oportunidadesPerdidas;
   const tasaCierre = oportunidadesCerradas > 0 ? Math.round((oportunidadesGanadas / oportunidadesCerradas) * 100) : 0;
   const valorPipeline = pipeline.reduce((sum, item) => sum + item.valorPotencial, 0);
@@ -88,26 +96,32 @@ export function buildCompanies(contacts: Contacto[], activities: Actividad[], op
   return Array.from(companies.entries()).map(([empresa, companyContacts]) => {
     const primary = companyContacts[0];
     const ids = contactIdsByCompany.get(empresa) ?? new Set<string>();
-    const companyActivities = activities.filter((a) => (a.contactId && ids.has(a.contactId)) || a.empresa === empresa);
+    const companyActivities = activities.filter((a) => a.empresa === empresa || (a.contactId && ids.has(a.contactId)) || a.contactIds?.some((contactId) => ids.has(contactId)));
     const companyOpportunities = opportunities.filter((o) => ids.has(o.contactId) || o.empresa === empresa);
-    const nextTouchpoint = [...companyContacts].filter((c) => c.fechaProximaAccion).sort((l,r)=> new Date(l.fechaProximaAccion ?? '').getTime()-new Date(r.fechaProximaAccion ?? '').getTime())[0];
+    const nextTouchpoint = [...companyContacts].filter((c) => c.fechaProximaAccion).sort((l,r)=> dateOnlyTimestamp(l.fechaProximaAccion)-dateOnlyTimestamp(r.fechaProximaAccion))[0];
     return {
       empresa,
       industria: primary.industria,
       zona: primary.zona,
       solucionPrioritaria: primary.solucionPrioritaria,
       responsable: primary.responsable,
+      tipoCuenta: primary.tipoCuenta,
+      estadoRelacion: primary.estadoRelacion,
+      potencial: primary.potencial,
+      prioridad: primary.prioridad,
       primaryContactId: primary.id,
       contactIds: companyContacts.map((c) => c.id),
       contactCount: companyContacts.length,
       activityCount: companyActivities.length,
       totalPipeline: companyOpportunities.reduce((sum, o) => sum + o.valorPotencial, 0),
-      averageScore: Math.round((companyOpportunities.length ? companyOpportunities.reduce((sum,o)=>sum+o.score,0)/companyOpportunities.length : companyContacts.reduce((sum,c)=>sum+c.score,0)/companyContacts.length)),
+      averageScore: Math.round((companyOpportunities.length ? companyOpportunities.reduce((sum,o)=>sum+o.score,0)/companyOpportunities.length : 0)),
       nextAction: nextTouchpoint?.proximaAccion ?? null,
       nextActionDate: nextTouchpoint?.fechaProximaAccion ?? null,
       segmento: primary.industria,
+      provincia: primary.provincia,
       ciudad: primary.zona,
       lineaSolucion: primary.solucionPrioritaria,
+      etapaComercial: primary.etapaComercial,
     };
   }).sort((a,b)=> a.empresa.localeCompare(b.empresa));
 }

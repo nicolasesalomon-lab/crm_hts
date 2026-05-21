@@ -37,11 +37,26 @@ import {
 const roleBadge: Record<UserRole, string> = {
   ADMIN: 'bg-primary/12 text-primary border-primary/20',
   USER: 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/20',
+  BRANCH_MANAGER: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/20',
   READ_ONLY: 'bg-muted text-muted-foreground border-border',
 };
 
-const roleOptions: Array<UserRole | 'Todos'> = ['Todos', 'ADMIN', 'USER', 'READ_ONLY'];
+const roleOptions: Array<UserRole | 'Todos'> = ['Todos', 'ADMIN', 'USER', 'BRANCH_MANAGER', 'READ_ONLY'];
 const statusOptions = ['Todos', 'Activos', 'Inactivos'] as const;
+
+interface DepartmentOption {
+  id: string;
+  key: string;
+  name: string;
+  isActive: boolean;
+}
+
+interface BranchOption {
+  id: string;
+  key: string;
+  name: string;
+  isActive: boolean;
+}
 
 function FilterButton({
   label,
@@ -76,6 +91,8 @@ function FilterButton({
 export function UsersAdminView() {
   const { token, user: authUser } = useAuth();
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [branches, setBranches] = useState<BranchOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -93,8 +110,14 @@ export function UsersAdminView() {
     setLoading(true);
 
     try {
-      const response = await apiRequest<{ users: AdminUserRecord[] }>('/api/users', token);
+      const [response, departmentResponse, branchResponse] = await Promise.all([
+        apiRequest<{ users: AdminUserRecord[] }>('/api/users', token),
+        apiRequest<{ departments: DepartmentOption[] }>('/api/settings/departments', token),
+        apiRequest<{ branches: BranchOption[] }>('/api/users/branches', token),
+      ]);
       setUsers(response.users);
+      setDepartments(departmentResponse.departments);
+      setBranches(branchResponse.branches);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo cargar usuarios');
     } finally {
@@ -129,6 +152,10 @@ export function UsersAdminView() {
     () => users.filter((item) => item.role === 'READ_ONLY').length,
     [users]
   );
+  const branchManagers = useMemo(
+    () => users.filter((item) => item.role === 'BRANCH_MANAGER').length,
+    [users]
+  );
   const activeFilters =
     Number(searchTerm.length > 0) + Number(roleFilter !== 'Todos') + Number(statusFilter !== 'Todos');
 
@@ -151,6 +178,8 @@ export function UsersAdminView() {
     fullName: string;
     role: UserRole;
     password?: string;
+    departmentId: string | null;
+    branchId: string | null;
     isActive: boolean;
   }) => {
     if (!token) {
@@ -164,8 +193,11 @@ export function UsersAdminView() {
         await apiRequest(`/api/users/${editingUser.id}`, token, {
           method: 'PATCH',
           body: JSON.stringify({
+            email: values.email,
             fullName: values.fullName,
             role: values.role,
+            departmentId: values.departmentId,
+            branchId: values.branchId,
             isActive: values.isActive,
             ...(values.password ? { password: values.password } : {}),
           }),
@@ -178,6 +210,8 @@ export function UsersAdminView() {
             email: values.email,
             fullName: values.fullName,
             role: values.role,
+            departmentId: values.departmentId,
+            branchId: values.branchId,
             password: values.password,
           }),
         });
@@ -224,7 +258,7 @@ export function UsersAdminView() {
         searchValue={searchTerm}
         searchPlaceholder="Buscar por nombre o email..."
         onSearchChange={(value) => setFilters({ q: value })}
-        summary={`${filteredUsers.length} visibles · ${users.length} usuarios totales · ${activeUsers} activos · ${readOnlyUsers} en solo lectura`}
+        summary={`${filteredUsers.length} visibles · ${users.length} usuarios totales · ${activeUsers} activos · ${branchManagers} gerentes de sucursal · ${readOnlyUsers} en solo lectura`}
         actions={
           <Button className="gap-2" onClick={openCreateDialog}>
             <Plus className="h-4 w-4" />
@@ -297,6 +331,8 @@ export function UsersAdminView() {
                   <TableRow>
                     <TableHead>Usuario</TableHead>
                     <TableHead>Rol</TableHead>
+                    <TableHead>Área</TableHead>
+                    <TableHead>Sucursal</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead>Alta</TableHead>
                     <TableHead className="w-[80px]" />
@@ -315,6 +351,12 @@ export function UsersAdminView() {
                         <Badge variant="outline" className={roleBadge[user.role]}>
                           {getRoleLabel(user.role)}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {user.department?.name ?? 'Sin área'}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {user.branch?.name ?? 'Sin sucursal'}
                       </TableCell>
                       <TableCell>
                         <Badge variant={user.isActive ? 'secondary' : 'outline'}>
@@ -391,6 +433,8 @@ export function UsersAdminView() {
                     <Badge variant={user.isActive ? 'secondary' : 'outline'}>
                       {user.isActive ? 'Activo' : 'Inactivo'}
                     </Badge>
+                    <Badge variant="outline">{user.department?.name ?? 'Sin área'}</Badge>
+                    <Badge variant="outline">{user.branch?.name ?? 'Sin sucursal'}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     Alta {new Date(user.createdAt).toLocaleDateString('es-AR')}
@@ -405,6 +449,8 @@ export function UsersAdminView() {
       <UserFormDialog
         open={dialogOpen}
         user={editingUser}
+        departments={departments}
+        branches={branches}
         isSubmitting={submitting}
         onOpenChange={setDialogOpen}
         onSubmit={handleSubmit}

@@ -3,21 +3,22 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useCrm } from '@/lib/crm-store';
+import { formatDateInputValue } from '@/lib/date-utils';
 
 export function OperationalFocus() {
   const { contacts } = useCrm();
-  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
+  const [todayIso] = useState(() => formatDateInputValue());
   const sinGestionar = contacts.filter((c) => c.estadoRelacion === 'Sin gestionar');
   const dormidos = contacts.filter((c) => c.estadoRelacion === 'Dormido');
-  const prospectosCalientes = contacts.filter((c) => c.tipoCuenta === 'Prospecto' && ['Oportunidad detectada', 'Propuesta enviada', 'Negociación'].includes(c.etapaComercial));
+  const potencialesCalientes = contacts.filter((c) => c.tipoCuenta === 'Prospecto' && ['Oportunidad detectada', 'Cotización enviada', 'Negociación en curso'].includes(c.etapaComercial));
   const clientesSinContacto = contacts.filter((c) => c.tipoCuenta === 'Cliente' && c.estadoRelacion === 'Activo' && c.diasSinContacto > 15);
   const accionesVencidas = contacts.filter((c) => c.fechaProximaAccion && c.fechaProximaAccion < todayIso);
 
   const groups = [
     { title: 'Sin gestionar', count: sinGestionar.length, items: sinGestionar, tone: 'border-slate-300 text-slate-700', link: '/contactos?estadoRelacion=Sin%20gestionar' },
-    { title: 'Acciones vencidas', count: accionesVencidas.length, items: accionesVencidas, tone: 'border-red-300 text-red-700', link: '/contactos' },
+    { title: 'Acciones vencidas', count: accionesVencidas.length, items: accionesVencidas, tone: 'border-red-300 text-red-700', link: '/contactos?accion=Vencidas' },
     { title: 'Dormidos', count: dormidos.length, items: dormidos, tone: 'border-zinc-300 text-zinc-700', link: '/contactos?estadoRelacion=Dormido' },
-    { title: 'Prospectos calientes', count: prospectosCalientes.length, items: prospectosCalientes, tone: 'border-amber-300 text-amber-700', link: '/contactos?tipoCuenta=Prospecto' },
+    { title: 'Potenciales calientes', count: potencialesCalientes.length, items: potencialesCalientes, tone: 'border-amber-300 text-amber-700', link: '/contactos?tipoCuenta=Prospecto' },
     { title: 'Clientes activos sin contacto', count: clientesSinContacto.length, items: clientesSinContacto, tone: 'border-indigo-300 text-indigo-700', link: '/contactos?tipoCuenta=Cliente&estadoRelacion=Activo' },
   ];
 

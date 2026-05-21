@@ -14,13 +14,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { UserRole } from '@/lib/auth';
 
-const roleOptions = ['ADMIN', 'USER', 'READ_ONLY'] as const satisfies readonly UserRole[];
+const roleOptions = ['ADMIN', 'USER', 'BRANCH_MANAGER', 'READ_ONLY'] as const satisfies readonly UserRole[];
 
 export interface AdminUserRecord {
   id: string;
   email: string;
   fullName: string;
   role: UserRole;
+  departmentId: string | null;
+  department?: { id: string; key: string; name: string } | null;
+  branchId: string | null;
+  branch?: { id: string; key: string; name: string } | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -29,6 +33,8 @@ const userSchema = z.object({
   email: z.string().email('Ingresá un email válido'),
   fullName: z.string().min(2, 'Ingresá el nombre'),
   role: z.enum(roleOptions),
+  departmentId: z.string().optional().nullable(),
+  branchId: z.string().optional().nullable(),
   password: z.string().optional(),
   isActive: z.boolean(),
 });
@@ -37,12 +43,16 @@ type UserFormValues = z.infer<typeof userSchema>;
 interface UserFormDialogProps {
   open: boolean;
   user?: AdminUserRecord | null;
+  departments?: Array<{ id: string; key: string; name: string; isActive: boolean }>;
+  branches?: Array<{ id: string; key: string; name: string; isActive: boolean }>;
   isSubmitting?: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: {
     email: string;
     fullName: string;
     role: UserRole;
+    departmentId: string | null;
+    branchId: string | null;
     password?: string;
     isActive: boolean;
   }) => Promise<void>;
@@ -59,6 +69,8 @@ function FieldError({ message }: { message?: string }) {
 export function UserFormDialog({
   open,
   user,
+  departments = [],
+  branches = [],
   isSubmitting = false,
   onOpenChange,
   onSubmit,
@@ -70,6 +82,8 @@ export function UserFormDialog({
       email: user?.email ?? '',
       fullName: user?.fullName ?? '',
       role: user?.role ?? 'USER',
+      departmentId: user?.departmentId ?? '',
+      branchId: user?.branchId ?? '',
       password: '',
       isActive: user?.isActive ?? true,
     },
@@ -85,6 +99,8 @@ export function UserFormDialog({
       email: user?.email ?? '',
       fullName: user?.fullName ?? '',
       role: user?.role ?? 'USER',
+      departmentId: user?.departmentId ?? '',
+      branchId: user?.branchId ?? '',
       password: '',
       isActive: user?.isActive ?? true,
     });
@@ -101,10 +117,17 @@ export function UserFormDialog({
       return;
     }
 
+    if (values.role === 'BRANCH_MANAGER' && !values.branchId) {
+      form.setError('branchId', { message: 'Elegí una sucursal para este rol' });
+      return;
+    }
+
     await onSubmit({
       email: values.email,
       fullName: values.fullName,
       role: values.role,
+      departmentId: values.departmentId || null,
+      branchId: values.branchId || null,
       password: values.password?.trim() ? values.password : undefined,
       isActive: values.isActive,
     });
@@ -120,7 +143,12 @@ export function UserFormDialog({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="user-email">Email</Label>
-            <Input id="user-email" disabled={isEditing} {...form.register('email')} />
+            <Input id="user-email" type="email" autoComplete="email" {...form.register('email')} />
+            {isEditing ? (
+              <p className="text-xs text-muted-foreground">
+                Cambiar este email también cambia el usuario de ingreso al CRM.
+              </p>
+            ) : null}
             <FieldError message={form.formState.errors.email?.message} />
           </div>
 
@@ -140,8 +168,46 @@ export function UserFormDialog({
               >
                 <option value="ADMIN">Admin</option>
                 <option value="USER">Usuario</option>
+                <option value="BRANCH_MANAGER">Gerente de sucursal</option>
                 <option value="READ_ONLY">Solo lectura</option>
               </select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="user-department">Área</Label>
+              <select
+                id="user-department"
+                {...form.register('departmentId')}
+                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm outline-none focus-visible:ring-[3px]"
+              >
+                <option value="">Sin área</option>
+                {departments
+                  .filter((department) => department.isActive || department.id === user?.departmentId)
+                  .map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {department.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="user-branch">Sucursal</Label>
+              <select
+                id="user-branch"
+                {...form.register('branchId')}
+                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm outline-none focus-visible:ring-[3px]"
+              >
+                <option value="">Sin sucursal</option>
+                {branches
+                  .filter((branch) => branch.isActive || branch.id === user?.branchId)
+                  .map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
+              </select>
+              <FieldError message={form.formState.errors.branchId?.message} />
             </div>
 
             <div className="space-y-2">

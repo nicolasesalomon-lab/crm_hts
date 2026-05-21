@@ -9,7 +9,9 @@ import { RemoteStateAlert } from '@/components/RemoteStateAlert';
 import { estadoColors, prioridadColors } from '@/data/crmData';
 import { useAuth } from '@/lib/auth';
 import { useCrm } from '@/lib/crm-store';
-import type { Oportunidad } from '@/types/crm';
+import { dateOnlyTimestamp, formatDateOnly } from '@/lib/date-utils';
+import { formatLocationParts } from '@/lib/location';
+import type { Empresa, Oportunidad } from '@/types/crm';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,13 +35,18 @@ import {
 } from 'lucide-react';
 
 const activityColors = {
-  Llamada: 'border-blue-200 bg-blue-50 text-blue-700',
-  Email: 'border-purple-200 bg-purple-50 text-purple-700',
-  Reunión: 'border-green-200 bg-green-50 text-green-700',
-  WhatsApp: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  Demo: 'border-orange-200 bg-orange-50 text-orange-700',
-  Visita: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  'Contacto comercial': 'border-blue-200 bg-blue-50 text-blue-700',
+  Seguimiento: 'border-slate-200 bg-slate-50 text-slate-700',
+  Reunión: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  'Validación técnica': 'border-sky-200 bg-sky-50 text-sky-700',
+  'Coordinación logística': 'border-cyan-200 bg-cyan-50 text-cyan-700',
+  'Envío de documentación': 'border-blue-200 bg-blue-50 text-blue-800',
+  Otro: 'border-zinc-200 bg-zinc-50 text-zinc-700',
 } as const;
+
+function formatCompanyLocation(companyProfile: Empresa) {
+  return formatLocationParts(companyProfile.provincia, companyProfile.ciudad) || 'Sin ubicación';
+}
 
 export function CompanyDetailView() {
   const { canMutate } = useAuth();
@@ -77,9 +84,11 @@ export function CompanyDetailView() {
       activities
         .filter(
           (activity) =>
-            companyProfile?.contactIds.includes(activity.contactId ?? '') || activity.empresa === company
+            activity.empresa === company ||
+            activity.contactIds?.some((contactId) => companyProfile?.contactIds.includes(contactId)) ||
+            companyProfile?.contactIds.includes(activity.contactId ?? '')
         )
-        .sort((left, right) => new Date(right.fecha).getTime() - new Date(left.fecha).getTime()),
+        .sort((left, right) => dateOnlyTimestamp(right.fecha) - dateOnlyTimestamp(left.fecha)),
     [activities, company, companyProfile]
   );
   const companyOpportunities = useMemo(
@@ -149,9 +158,14 @@ export function CompanyDetailView() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{company}</h1>
               <p className="mt-1 text-sm text-slate-300">
-                {companyProfile.segmento} · {companyProfile.ciudad} · {companyProfile.contactCount}{' '}
+                {companyProfile.segmento} · {formatCompanyLocation(companyProfile)} · {companyProfile.contactCount}{' '}
                 contacto{companyProfile.contactCount === 1 ? '' : 's'}
               </p>
+              <div className="mt-3">
+                <Badge variant="outline" className={estadoColors[companyProfile.etapaComercial]}>
+                  {companyProfile.etapaComercial}
+                </Badge>
+              </div>
             </div>
           </div>
 
@@ -200,7 +214,7 @@ export function CompanyDetailView() {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-3.5 sm:p-4">
             <p className="text-[11px] uppercase tracking-[0.18em] text-slate-300">Contactos</p>
             <p className="mt-2 text-2xl font-semibold">{companyProfile.contactCount}</p>
@@ -222,7 +236,7 @@ export function CompanyDetailView() {
             </p>
             <p className="mt-2 text-xs text-slate-300">
               {companyProfile.nextActionDate
-                ? new Date(companyProfile.nextActionDate).toLocaleDateString('es-AR')
+                ? formatDateOnly(companyProfile.nextActionDate)
                 : 'Sin fecha'}
             </p>
           </div>
@@ -247,25 +261,39 @@ export function CompanyDetailView() {
                         <User className="h-4 w-4" />
                         {contact.contacto}
                       </Link>
-                      <p className="text-sm text-muted-foreground">{contact.cargo}</p>
+                      <p className="text-sm text-muted-foreground">{contact.cargo || 'Sin cargo cargado'}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Badge variant="outline" className={estadoColors[contact.estado]}>
                         {contact.estado}
                       </Badge>
-                      <Badge variant="outline" className={prioridadColors[contact.prioridad]}>
-                        {contact.prioridad}
+                      <Badge variant="outline" className={prioridadColors[companyProfile.prioridad]}>
+                        {companyProfile.prioridad}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                      <a href={`mailto:${contact.email}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-                        <Mail className="h-4 w-4" />
-                        {contact.email}
-                      </a>
-                      <a href={`tel:${contact.telefono}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-                        <Phone className="h-4 w-4" />
-                        {contact.telefono}
-                      </a>
+                      {contact.email ? (
+                        <a href={`mailto:${contact.email}`} className="inline-flex items-center gap-2 text-primary hover:underline">
+                          <Mail className="h-4 w-4" />
+                          {contact.email}
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          Sin email
+                        </span>
+                      )}
+                      {contact.telefono ? (
+                        <a href={`tel:${contact.telefono}`} className="inline-flex items-center gap-2 text-primary hover:underline">
+                          <Phone className="h-4 w-4" />
+                          {contact.telefono}
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          Sin teléfono
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -274,13 +302,10 @@ export function CompanyDetailView() {
                     <p className="mt-1">{contact.proximaAccion}</p>
                     <p className="mt-2 text-muted-foreground">
                       {contact.fechaProximaAccion
-                        ? new Date(contact.fechaProximaAccion).toLocaleDateString('es-AR')
+                        ? formatDateOnly(contact.fechaProximaAccion)
                         : 'Sin fecha'}
                     </p>
-                    <p className="mt-3 inline-flex items-center gap-2 font-medium">
-                      <TrendingUp className="h-4 w-4 text-primary" />
-                      ${contact.valorPotencial.toLocaleString()}
-                    </p>
+                    <p className="mt-3 text-muted-foreground">Potencial de cuenta: {companyProfile.potencial}</p>
                   </div>
                 </div>
               </div>
@@ -296,7 +321,7 @@ export function CompanyDetailView() {
             <CardContent className="space-y-4 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <MapPin className="h-4 w-4" />
-                {companyProfile.ciudad}
+                {formatCompanyLocation(companyProfile)}
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Calendar className="h-4 w-4" />
@@ -306,6 +331,22 @@ export function CompanyDetailView() {
               <div className="flex items-center gap-2 text-muted-foreground">
                 <TrendingUp className="h-4 w-4" />
                 Responsable comercial: {companyProfile.responsable}
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <TrendingUp className="h-4 w-4" />
+                Tipo de cuenta: {companyProfile.tipoCuenta}
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <TrendingUp className="h-4 w-4" />
+                Relación: {companyProfile.estadoRelacion}
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <TrendingUp className="h-4 w-4" />
+                Potencial y prioridad: {companyProfile.potencial} · {companyProfile.prioridad}
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <TrendingUp className="h-4 w-4" />
+                Etapa comercial de empresa: {companyProfile.etapaComercial}
               </div>
             </CardContent>
           </Card>
@@ -399,7 +440,7 @@ export function CompanyDetailView() {
                           </p>
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {new Date(activity.fecha).toLocaleDateString('es-AR')}
+                          {formatDateOnly(activity.fecha)}
                         </div>
                       </div>
                       <div className="mt-3 flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-2">
@@ -407,7 +448,7 @@ export function CompanyDetailView() {
                         <span className="font-medium">{activity.proximaAccion}</span>
                         <span className="text-muted-foreground">
                           {activity.fechaProxima
-                            ? `· ${new Date(activity.fechaProxima).toLocaleDateString('es-AR')}`
+                            ? `· ${formatDateOnly(activity.fechaProxima)}`
                             : '· sin fecha'}
                         </span>
                       </div>

@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { prioridadColors } from '@/data/crmData';
 import { useCrm } from '@/lib/crm-store';
+import { dateOnlyTimestamp, formatDateOnly } from '@/lib/date-utils';
 import { AlertCircle } from 'lucide-react';
 
 export function NextActionsTable() {
@@ -12,15 +13,15 @@ export function NextActionsTable() {
   const sortedData = [...pipeline]
     .filter(p => p.fechaProximaAccion)
     .sort((a, b) => {
-      const dateA = new Date(a.fechaProximaAccion!).getTime();
-      const dateB = new Date(b.fechaProximaAccion!).getTime();
+      const dateA = dateOnlyTimestamp(a.fechaProximaAccion);
+      const dateB = dateOnlyTimestamp(b.fechaProximaAccion);
       return dateA - dateB;
     })
     .slice(0, 5);
 
   const getDiasColor = (dias: number) => {
     if (dias < 0) return 'text-red-600 font-semibold';
-    if (dias === 0) return 'text-orange-600 font-semibold';
+    if (dias === 0) return 'text-primary font-semibold';
     if (dias <= 2) return 'text-yellow-600';
     return 'text-muted-foreground';
   };
@@ -58,7 +59,7 @@ export function NextActionsTable() {
                   <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Fecha</p>
                   <p className="mt-1">
                     {item.fechaProximaAccion
-                      ? new Date(item.fechaProximaAccion).toLocaleDateString('es-AR')
+                      ? formatDateOnly(item.fechaProximaAccion)
                       : '-'}
                   </p>
                 </div>
@@ -106,7 +107,7 @@ export function NextActionsTable() {
                     </TableCell>
                     <TableCell>
                       {item.fechaProximaAccion 
-                        ? new Date(item.fechaProximaAccion).toLocaleDateString('es-AR')
+                        ? formatDateOnly(item.fechaProximaAccion)
                         : '-'
                       }
                     </TableCell>
